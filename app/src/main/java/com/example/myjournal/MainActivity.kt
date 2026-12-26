@@ -169,7 +169,7 @@ class MainActivity : ComponentActivity() {
                                         onUpdateProfilePicture = { uri -> settingsViewModel.updateProfilePicture(uri) },
                                         onToggleLock = { locked -> settingsViewModel.setJournalLocked(locked) },
                                         onToggleBiometric = { enabled -> settingsViewModel.setBiometric(enabled) },
-                                        onNavigateToThemes = { navController.navigate(Screen.Themes.route) },
+                                        onThemeSelected = { mode -> settingsViewModel.setThemeMode(mode) },
                                         onExportJsonToUri = { uri, cb -> settingsViewModel.exportJsonBackup(uri, cb) },
                                         onExportTextToUri = { uri, cb -> settingsViewModel.exportTextBackup(uri, cb) },
                                         onImportJsonFromUri = { uri, cb -> settingsViewModel.importJsonBackup(uri, cb) },

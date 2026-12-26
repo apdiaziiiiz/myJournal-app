@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.myjournal.domain.model.AppThemeMode
 import com.example.myjournal.ui.components.*
 import com.example.myjournal.ui.screens.settings.SettingsUiState
 
@@ -17,7 +18,7 @@ fun SettingsScreen(
     onUpdateProfilePicture: (String?) -> Unit = {},
     onToggleLock: (Boolean) -> Unit,
     onToggleBiometric: (Boolean) -> Unit,
-    onNavigateToThemes: () -> Unit,
+    onThemeSelected: (AppThemeMode) -> Unit,
     onExportJsonToUri: (Uri, (Boolean, String) -> Unit) -> Unit = { _, cb -> cb(false, "Unavailable") },
     onExportTextToUri: (Uri, (Boolean, String) -> Unit) -> Unit = { _, cb -> cb(false, "Unavailable") },
     onImportJsonFromUri: (Uri, (Boolean, String) -> Unit) -> Unit = { _, cb -> cb(false, "Unavailable") },
@@ -59,7 +60,7 @@ fun SettingsScreen(
             item {
                 AppearanceSection(
                     userProfile = uiState.userProfile,
-                    onNavigateToThemes = onNavigateToThemes
+                    onThemeSelected = onThemeSelected
                 )
             }
 
