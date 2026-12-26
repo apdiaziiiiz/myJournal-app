@@ -15,7 +15,9 @@
   <img src="https://img.shields.io/badge/Language-Kotlin-7F52FF?logo=kotlin&logoColor=white" />
   <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white" />
   <img src="https://img.shields.io/badge/Storage-Offline%20First-245B45" />
-  <img src="https://img.shields.io/badge/Version-1.0.0-D6B56D" />
+  <a href="https://github.com/apdiaziiiiz/myJournal-app/releases/latest">
+    <img src="https://img.shields.io/github/v/release/apdiaziiiiz/myJournal-app?label=Latest%20Release&color=D6B56D" />
+  </a>
 </p>
 
 ---
@@ -23,16 +25,17 @@
 ## 📑 Table of Contents
 
 - [Overview](#-overview)
+- [Installation](#-installation)
 - [Features](#-features)
 - [App Navigation](#-app-navigation)
 - [Screenshots](#-screenshots)
 - [Technology Stack](#-technology-stack)
 - [Architecture](#-architecture)
-- [Installation](#-installation)
 - [Privacy and Security](#-privacy-and-security)
 - [Project Structure](#-project-structure)
 - [Future Improvements](#-future-improvements)
 - [Contributing](#-contributing)
+- [Releases](#-releases)
 - [License](#-license)
 
 ---
@@ -41,80 +44,143 @@
 
 **MyJournal** is a personal journaling application built for people who want a calm, private, and organized space to document everyday life.
 
-Write down your thoughts, record how you feel, attach photos, videos, and voice notes, and revisit your memories anytime — all stored locally on your device with no account required.
+Write down your thoughts, record how you feel, attach photos, videos, and voice notes, and revisit your memories anytime.
+
+Everything is stored locally on your device. No account or internet connection is required.
+
+## 🚀 Installation
+
+### Requirements
+
+- Android device running **Android 8.0 (API 26)** or newer.
+- MyJournal APK from the GitHub Releases page.
+
+### Download
+
+<p align="center">
+  <a href="https://github.com/apdiaziiiiz/myJournal-app/releases/latest">
+    <img src="https://img.shields.io/badge/Download-Latest%20Release-245B45?style=for-the-badge&logo=android&logoColor=white" />
+  </a>
+</p>
+
+- 📦 **[Download the Latest Release](https://github.com/apdiaziiiiz/myJournal-app/releases/latest)**
+- 📚 **[Browse All Releases](https://github.com/apdiaziiiiz/myJournal-app/releases)**
+
+### Install the Application
+
+1. Open the latest release page.
+2. Download the APK file attached to the release.
+3. Open the downloaded APK on your Android device.
+4. Allow **Install unknown apps** from your browser or file manager if prompted.
+5. If Google Play Protect displays a warning, review its scan options before proceeding.
+6. Install and open MyJournal.
+7. Complete your profile and PIN setup.
+
 
 ## ✨ Features
 
 ### 🔐 Privacy and Setup
 - First-launch setup with personal name, optional profile photo, and 4-digit or 6-digit PIN.
 - Dedicated PIN unlock screen with circular keypad and dot indicators.
-- Persistent app preferences stored locally.
-- Lock journal & biometric unlock preference toggles in Settings.
+- Persistent local app preferences.
+- Journal lock and biometric unlock preferences.
+- Personal profile management.
 
 ### 📝 Personal Journaling (Memories)
-- Separate **View** and **Edit** modes for every memory.
-- Create, read, edit, favorite, and delete memories.
+- Create, view, edit, favorite, and delete memories.
+- Separate **View** and **Edit** modes.
 - Live word count and timestamps.
-- 8 colorful moods to tag how you feel.
+- 8 colorful moods to describe how you feel.
+- Write and organize personal memories in one place.
 
 ### 📎 Media Attachments
-- **Upload from phone**: choose existing photos, videos, or audio files.
-- **Live capture**: take photos, record videos, or record voice notes directly in the app (with runtime Camera & Microphone permission prompts).
-- WhatsApp-style 2-column media grid with full-screen photo preview and built-in audio playback.
-- Attached media is copied into app-private storage so it stays available offline.
+- Select existing photos, videos, and audio files from your device.
+- Capture photos directly inside the app.
+- Record videos and voice notes.
+- Attach multiple media files to a memory.
+- WhatsApp-style two-column media grid.
+- Full-screen photo preview.
+- Built-in audio playback.
+- Store attached media in app-private storage for offline access.
 
 ### 🏠 Home
 - Personalized dashboard with your profile name.
-- Quick button to write a new memory.
-- Recent memories and journal summary stats.
+- Quick action to create a new memory.
+- Recent memories and journal summary statistics.
 - Quick lock toggle and archive shortcut.
 
 ### 📅 Calendar
-- Browse memories by date in a monthly grid.
-- Clear month navigation with `<` and `>` controls.
-- See days with recorded memories and jump straight into them.
+- Browse memories using a monthly calendar.
+- Navigate between months.
+- Easily identify dates with recorded memories.
+- Select a date to view its memories.
 
 ### 📚 History
 - Search memories by text.
-- Filter by mood or favorites.
-- Sort and manage past memories easily.
+- Filter memories by mood or favorites.
+- Sort and manage previous memories.
+- Quickly find memories from your journal.
 
 ### 📊 Insights
-- Total memories, streaks, and writing habits.
-- **Writing Activity** chart showing the last 7 days with the current month header.
+- Total memories and writing streaks.
+- Writing activity chart for the last 7 days.
 - Mood distribution and mood calendar.
-- Media memories summary and personal milestones.
+- Media memories summary.
+- Personal milestones and writing habits.
+- Explore your activity over time.
 
-### ⚙️ Settings
-- **Profile**: update your display name and pick a profile photo.
-- **Security**: toggle journal lock and biometric preference.
-- **Appearance**: choose from 7 stunning themes (Light, Black, Forest, Ocean, Lavender, Rose, Sand) via a dedicated Themes screen with color palette previews (persisted across restarts).
-- **Data Management**: export JSON backup, import JSON backup, export memories as plain text, or delete all data.
-- **About**: app version, offline privacy info, and developer credit.
+### 🎨 Themes and Appearance
+- Dedicated Themes screen accessible through Settings.
+- Choose from **7 themes**:
+  - Light
+  - Black
+  - Forest
+  - Ocean
+  - Lavender
+  - Rose
+  - Sand
+- Color palette previews for every theme.
+- Instantly apply a selected theme.
+- Save your theme preference automatically.
+- Restore your selected theme after restarting the app.
+- Consistent appearance across the application.
+
+### ⚙️ Settings and Data Management
+- **Profile:** Update your display name and profile photo.
+- **Security:** Manage journal lock and biometric preferences.
+- **Appearance:** Open the dedicated Themes screen and customize the app.
+- **Data Management:**
+  - Export journal data as a JSON backup.
+  - Import an existing JSON backup.
+  - Export memories as plain text.
+  - Delete all application data.
+- **About:** View application version, privacy information, and developer credit.
 
 ## 🧭 App Navigation
 
 | Section | Purpose |
 |---|---|
-| **Home** | Your personal dashboard and recent memories. |
-| **Calendar** | Explore memories through dates. |
-| **History** | Search, filter, and manage past memories. |
-| **Insights** | View writing streaks, mood breakdown, and 7-day activity. |
-| **Settings** | Manage your profile, theme, security, and backups. |
+| **Home** | Personal dashboard and recent memories. |
+| **Calendar** | Explore memories by date. |
+| **History** | Search, filter, and manage memories. |
+| **Insights** | Explore writing activity, moods, and milestones. |
+| **Settings** | Manage profile, security, themes, and backups. |
 
 ## 📱 Screenshots
 
 <p align="center">
-  <b>Click to see images</b>
+  <b>Explore the MyJournal interface</b>
 </p>
 
 <p align="center">
   <a href="screenshots/home.jpg">Home Dashboard</a> &nbsp;•&nbsp;
   <a href="screenshots/calendar.jpg">Calendar View</a> &nbsp;•&nbsp;
-  <a href="UI/pinpage.jpeg">PIN Unlock Screen</a> &nbsp;•&nbsp;
-  <a href="UI/setting.jpeg">Settings Screen</a> &nbsp;•&nbsp;
-  <a href="UI/writing-memory.jpeg">Writing Memory Screen</a>
+  <a href="UI/pinpage.jpeg">PIN Unlock</a> &nbsp;•&nbsp;
+  <a href="UI/setting.jpeg">Settings</a> &nbsp;•&nbsp;
+  <a href="UI/writing-memory.jpeg">Writing Memory</a> &nbsp;•&nbsp;
+  <a href="UI/themes.jpeg">Themes</a>
 </p>
+
 
 ## 🛠️ Technology Stack
 
@@ -122,53 +188,38 @@ Write down your thoughts, record how you feel, attach photos, videos, and voice 
 |---|---|
 | Kotlin | Primary programming language |
 | Jetpack Compose | Modern declarative UI |
-| Material 3 | Design system & light/dark theming |
+| Material 3 | UI components and design system |
 | Room Database | Local database for memories and media |
 | Hilt | Dependency injection |
-| SharedPreferences | Persistent user profile, PIN, and theme settings |
+| DataStore | Persistent application preferences |
 | Navigation Compose | Multi-screen navigation |
-| Kotlin Coroutines & Flow | Async work and reactive state |
-| Android Photo Picker | Selecting photos and videos from the gallery |
-| MediaRecorder & MediaPlayer | Recording and playing voice notes |
-| FileProvider | Secure camera photo/video capture |
+| Kotlin Coroutines & Flow | Asynchronous operations and reactive state |
+| Android Photo Picker | Selecting media from the device |
+| MediaRecorder & MediaPlayer | Recording and playing audio |
+| FileProvider | Secure file sharing and camera capture |
 
 ## 🏗️ Architecture
 
-MyJournal uses a clean layered Android architecture:
+MyJournal follows a layered Android architecture:
 
-- **UI Layer:** Jetpack Compose screens, reusable components, and theme (`ui/`).
-- **ViewModel Layer:** Reactive state management with `StateFlow` and Hilt (`ui/screens/`).
-- **Domain Layer:** Models, repository interfaces, and use cases (`domain/`).
+- **UI Layer:** Jetpack Compose screens, reusable components, and themes (`ui/`).
+- **ViewModel Layer:** Reactive state management using ViewModels and StateFlow.
+- **Domain Layer:** Business logic, models, and repository interfaces (`domain/`).
 - **Data Layer:** Room database, DAOs, entities, and repositories (`data/`).
-- **DI Layer:** Hilt module wiring (`di/`).
-
-## 🚀 Installation
-
-### Requirements
-
-- Android device running **Android 8.0 (API 26)** or newer (targeted at **API 35**).
-- The `myjournal-v1.0.0.apk` file.
-
-### Download
-
-- 📦 **[myjournal-v1.0.0.apk](https://github.com/apdiaziiiiz/myJournal-app/releases/latest/download/myjournal-v1.0.0.apk)** — Latest Android APK (MyJournal v1.0.0)
-- Browse all versions on the [Releases](https://github.com/apdiaziiiiz/myJournal-app/releases) page
-
-### Install the Application
-
-1. Tap **[myjournal-v1.0.0.apk](https://github.com/apdiaziiiiz/myJournal-app/releases/latest/download/myjournal-v1.0.0.apk)** above to download the app (or find it locally at `releases/myjournal-v1.0.0.apk`).
-2. Open the downloaded APK file on your Android device.
-3. Allow **"Install unknown apps"** from your file manager or browser if prompted.
-4. When you tap **Install**, Google Play Protect may prompt you to **Scan** or **Uninstall** — choose to **scan / install**. It will check the APK for viruses and then install normally.
-5. Open **MyJournal**, complete your first-launch profile and PIN setup, and start writing your memories.
+- **DI Layer:** Dependency injection configuration using Hilt (`di/`).
 
 ## 🔒 Privacy and Security
 
-- Works completely offline — no internet connection or account required.
-- Memories, media files, profile info, PIN, and theme settings are stored locally on your device.
-- No cloud sync or third-party tracking.
+- Works offline without requiring an internet connection or account.
+- Memories and attached media are stored locally on your device.
+- Profile information and application preferences are stored locally.
+- No cloud synchronization or third-party tracking is required.
 
-**Important:** Because data is stored locally on your device, keep regular backups using **Settings → Data Management → Export journal backup (JSON)** so you don't lose your memories if you uninstall the app or change phones.
+**Important:** Your journal data is stored on your device. Uninstalling the application or losing your device may result in data loss. Make regular backups using:
+
+**Settings → Data Management → Export Journal Backup (JSON)**
+
+Keep your backup file somewhere safe.
 
 ## 📂 Project Structure
 
@@ -185,8 +236,8 @@ myJournal-app/
 │           ├── res/
 │           └── AndroidManifest.xml
 ├── gradle/
-├── releases/               # Local APK builds (ignored by git)
-├── UI/                     # Design mockups & app icon
+├── releases/               # Local APK builds
+├── UI/                     # App icon and design images
 ├── build.gradle.kts
 ├── settings.gradle.kts
 └── README.md
@@ -194,11 +245,12 @@ myJournal-app/
 
 ## 🔮 Future Improvements
 
-- Real Android `BiometricPrompt` integration.
-- Encrypted database and encrypted backup files.
+- Stronger database and backup encryption.
 - PDF export support.
-- Home-screen widgets and daily writing reminders.
-- More personalization and organization tools (tags, custom themes).
+- Home-screen widgets.
+- Daily writing reminders.
+- Additional personalization options.
+- More organization tools and custom themes.
 
 ## 🤝 Contributing
 
@@ -208,6 +260,13 @@ Contributions, suggestions, and bug reports are welcome.
 2. Create a new branch.
 3. Make your changes.
 4. Submit a pull request.
+
+## 📦 Releases
+
+MyJournal releases are published on GitHub.
+
+- 🚀 **[Latest Release](https://github.com/apdiaziiiiz/myJournal-app/releases/latest)** — Download the newest version.
+- 📚 **[All Releases](https://github.com/apdiaziiiiz/myJournal-app/releases)** — Browse previous versions, release notes, and APK files.
 
 ## 📄 License
 
