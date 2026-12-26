@@ -165,15 +165,53 @@ class MainActivity : ComponentActivity() {
 
                                     SettingsScreen(
                                         uiState = settingsUiState,
+                                        onNavigateToProfile = { navController.navigate(Screen.ProfileSettings.route) },
+                                        onNavigateToSecurity = { navController.navigate(Screen.SecuritySettings.route) },
+                                        onNavigateToThemes = { navController.navigate(Screen.Themes.route) },
+                                        onNavigateToDataManagement = { navController.navigate(Screen.DataManagementSettings.route) },
+                                        onNavigateToAbout = { navController.navigate(Screen.AboutSettings.route) }
+                                    )
+                                }
+                                composable(Screen.ProfileSettings.route) {
+                                    val settingsViewModel: com.example.myjournal.ui.screens.settings.SettingsViewModel = hiltViewModel()
+                                    val settingsUiState by settingsViewModel.uiState.collectAsState()
+
+                                    com.example.myjournal.ui.screens.settings.ProfileSettingsScreen(
+                                        userProfile = settingsUiState.userProfile,
                                         onUpdateUsername = { name -> settingsViewModel.updateUsername(name) },
                                         onUpdateProfilePicture = { uri -> settingsViewModel.updateProfilePicture(uri) },
+                                        onDeleteAllData = { settingsViewModel.deleteAllData() },
+                                        onBack = { navController.popBackStack() }
+                                    )
+                                }
+                                composable(Screen.SecuritySettings.route) {
+                                    val settingsViewModel: com.example.myjournal.ui.screens.settings.SettingsViewModel = hiltViewModel()
+                                    val settingsUiState by settingsViewModel.uiState.collectAsState()
+
+                                    com.example.myjournal.ui.screens.settings.SecuritySettingsScreen(
+                                        userProfile = settingsUiState.userProfile,
                                         onToggleLock = { locked -> settingsViewModel.setJournalLocked(locked) },
                                         onToggleBiometric = { enabled -> settingsViewModel.setBiometric(enabled) },
-                                        onThemeSelected = { mode -> settingsViewModel.setThemeMode(mode) },
+                                        onBack = { navController.popBackStack() }
+                                    )
+                                }
+                                composable(Screen.DataManagementSettings.route) {
+                                    val settingsViewModel: com.example.myjournal.ui.screens.settings.SettingsViewModel = hiltViewModel()
+
+                                    com.example.myjournal.ui.screens.settings.DataManagementSettingsScreen(
                                         onExportJsonToUri = { uri, cb -> settingsViewModel.exportJsonBackup(uri, cb) },
                                         onExportTextToUri = { uri, cb -> settingsViewModel.exportTextBackup(uri, cb) },
                                         onImportJsonFromUri = { uri, cb -> settingsViewModel.importJsonBackup(uri, cb) },
-                                        onDeleteAllData = { settingsViewModel.deleteAllData() }
+                                        onBack = { navController.popBackStack() }
+                                    )
+                                }
+                                composable(Screen.AboutSettings.route) {
+                                    val settingsViewModel: com.example.myjournal.ui.screens.settings.SettingsViewModel = hiltViewModel()
+                                    val settingsUiState by settingsViewModel.uiState.collectAsState()
+
+                                    com.example.myjournal.ui.screens.settings.AboutSettingsScreen(
+                                        appVersion = settingsUiState.appVersion,
+                                        onBack = { navController.popBackStack() }
                                     )
                                 }
                                 composable(Screen.Themes.route) {
