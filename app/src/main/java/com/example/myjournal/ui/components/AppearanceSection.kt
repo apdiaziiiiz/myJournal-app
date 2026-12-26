@@ -25,18 +25,11 @@ fun AppearanceSection(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "Themes",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Show primary themes (System, Light, Dark) as filter chips
-                listOf(AppThemeMode.SYSTEM, AppThemeMode.LIGHT, AppThemeMode.DARK).forEach { mode ->
+                AppThemeMode.entries.filter { it == AppThemeMode.SYSTEM || it == AppThemeMode.LIGHT || it == AppThemeMode.DARK }.forEach { mode ->
                     FilterChip(
                         selected = userProfile.themeMode == mode,
                         onClick = { onThemeSelected(mode) },
