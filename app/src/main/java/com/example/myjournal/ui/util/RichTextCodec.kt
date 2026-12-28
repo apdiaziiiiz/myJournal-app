@@ -1,5 +1,6 @@
 package com.example.myjournal.ui.util
 
+import android.graphics.Typeface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -24,18 +25,35 @@ enum class HeaderLevel(val label: String, val fontSizeSp: Float?, val weight: Fo
 }
 
 enum class EditorFontFamily(val label: String) {
+    // Group 1: Classic
     DEFAULT("Default"),
     SERIF("Serif"),
     SANS_SERIF("Sans"),
     MONOSPACE("Mono"),
-    CURSIVE("Cursive");
+    // Group 2: Modern weights
+    LIGHT("Light"),
+    THIN("Thin"),
+    CONDENSED("Condensed"),
+    MEDIUM("Medium"),
+    // Group 3: Expressive
+    BLACK("Black"),
+    CURSIVE("Cursive"),
+    CASUAL("Casual"),
+    SERIF_MONO("Slab");
 
     fun toComposeFontFamily(): FontFamily = when (this) {
         DEFAULT -> FontFamily.Default
         SERIF -> FontFamily.Serif
         SANS_SERIF -> FontFamily.SansSerif
         MONOSPACE -> FontFamily.Monospace
+        LIGHT -> FontFamily(Typeface.create("sans-serif-light", Typeface.NORMAL))
+        THIN -> FontFamily(Typeface.create("sans-serif-thin", Typeface.NORMAL))
+        CONDENSED -> FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL))
+        MEDIUM -> FontFamily(Typeface.create("sans-serif-medium", Typeface.NORMAL))
+        BLACK -> FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL))
         CURSIVE -> FontFamily.Cursive
+        CASUAL -> FontFamily(Typeface.create("casual", Typeface.NORMAL))
+        SERIF_MONO -> FontFamily(Typeface.create("serif-monospace", Typeface.NORMAL))
     }
 }
 
