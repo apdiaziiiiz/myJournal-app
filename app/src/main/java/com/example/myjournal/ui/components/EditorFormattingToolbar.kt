@@ -12,6 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,7 +91,10 @@ fun EditorFormattingToolbar(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
+                            .let {
+                                if (activePanel == ToolbarPanel.TEXT_COLOR || activePanel == ToolbarPanel.FONTS) it
+                                else it.horizontalScroll(rememberScrollState())
+                            }
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -111,17 +116,45 @@ fun EditorFormattingToolbar(
                                 }
                             }
                             ToolbarPanel.TEXT_COLOR -> {
-                                ClearChip(
-                                    label = "Default",
-                                    selected = activeStyle.textColor == null,
-                                    onClick = { onSelectTextColor(null) }
-                                )
-                                RichTextCodec.textColorPalette.forEach { (name, argb) ->
-                                    ColorSwatch(
-                                        color = Color(argb.toInt()),
-                                        label = "$name text color",
-                                        selected = activeStyle.textColor == argb,
-                                        onClick = { onSelectTextColor(argb) }
+                                val colorPages = remember { RichTextCodec.textColorPalette.chunked(7) }
+                                val pagerState = rememberPagerState(pageCount = { colorPages.size })
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        ClearChip(
+                                            label = "Default",
+                                            selected = activeStyle.textColor == null,
+                                            onClick = { onSelectTextColor(null) }
+                                        )
+                                        HorizontalPager(
+                                            state = pagerState,
+                                            modifier = Modifier.weight(1f)
+                                        ) { page ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                colorPages[page].forEach { (name, argb) ->
+                                                    ColorSwatch(
+                                                        color = Color(argb.toInt()),
+                                                        label = "$name text color",
+                                                        selected = activeStyle.textColor == argb,
+                                                        onClick = { onSelectTextColor(argb) }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    PagerDots(
+                                        pageCount = colorPages.size,
+                                        currentPage = pagerState.currentPage
                                     )
                                 }
                             }
@@ -405,6 +438,32 @@ private fun ColorSwatch(
             .clickable(onClick = onClick)
             .semantics { contentDescription = label }
     )
+}
+
+@Composable
+private fun PagerDots(
+    pageCount: Int,
+    currentPage: Int
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        repeat(pageCount) { index ->
+            val selected = index == currentPage
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 3.dp)
+                    .size(if (selected) 7.dp else 5.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.outlineVariant
+                    )
+            )
+        }
+    }
 }
 
 @Composable
