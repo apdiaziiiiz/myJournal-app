@@ -95,12 +95,30 @@ object RichTextCodec {
     )
 
     val textColorPalette: List<Pair<String, Long>> = listOf(
+        // Page 1 (7 colors)
         "Red" to 0xFFD64550,
+        "Coral" to 0xFFE57373,
         "Orange" to 0xFFD9822B,
+        "Amber" to 0xFFF5A623,
+        "Gold" to 0xFFB8872B,
         "Green" to 0xFF2E9E6B,
+        "Mint" to 0xFF26A69A,
+        // Page 2 (7 colors)
+        "Teal" to 0xFF00838F,
+        "Sky" to 0xFF29B6F6,
         "Blue" to 0xFF3F6EB4,
+        "Indigo" to 0xFF5C6BC0,
         "Purple" to 0xFF7B5EA7,
-        "Slate" to 0xFF546E7A
+        "Violet" to 0xFFAB47BC,
+        "Magenta" to 0xFFC2185B,
+        // Page 3 (7 colors)
+        "Rose" to 0xFFEC407A,
+        "Brown" to 0xFF795548,
+        "Olive" to 0xFF689F38,
+        "Forest" to 0xFF1B5E20,
+        "Navy" to 0xFF1A237E,
+        "Slate" to 0xFF546E7A,
+        "Charcoal" to 0xFF37474F
     )
 
     /**
