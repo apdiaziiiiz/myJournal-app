@@ -250,6 +250,9 @@ class MainActivity : ComponentActivity() {
                                         onBack = { navController.popBackStack() },
                                         onToggleFavoriteDirect = { fav ->
                                             editorViewModel.toggleFavorite(fav)
+                                        },
+                                        onUpdateContentDirect = { encoded ->
+                                            editorViewModel.updateContentDirect(encoded)
                                         }
                                     )
                                 }

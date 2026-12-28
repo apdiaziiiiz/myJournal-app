@@ -3,6 +3,7 @@ package com.example.myjournal.ui.screens
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.net.Uri
@@ -13,11 +14,18 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,15 +55,20 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,7 +78,12 @@ import com.example.myjournal.domain.model.JournalEntry
 import com.example.myjournal.domain.model.MediaAttachment
 import com.example.myjournal.domain.model.MediaType
 import com.example.myjournal.domain.model.Mood
+import com.example.myjournal.ui.components.EditorFormattingToolbar
+import com.example.myjournal.ui.util.ActiveTypingStyle
+import com.example.myjournal.ui.util.EditorFontFamily
+import com.example.myjournal.ui.util.HeaderLevel
 import com.example.myjournal.ui.util.LocalMediaStorage
+import com.example.myjournal.ui.util.RichTextCodec
 import com.example.myjournal.ui.util.accentColor
 import com.example.myjournal.ui.util.icon
 import com.example.myjournal.ui.util.rememberLocalImageBitmap
@@ -79,7 +97,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun JournalEditorScreen(
     entry: JournalEntry?,
@@ -91,7 +109,8 @@ fun JournalEditorScreen(
         mediaAttachments: List<MediaAttachment>
     ) -> Unit,
     onBack: () -> Unit,
-    onToggleFavoriteDirect: ((Boolean) -> Unit)? = null
+    onToggleFavoriteDirect: ((Boolean) -> Unit)? = null,
+    onUpdateContentDirect: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -100,7 +119,31 @@ fun JournalEditorScreen(
     var isEditing by remember(entry?.id) { mutableStateOf(entry == null) }
 
     var title by remember(entry?.id) { mutableStateOf(entry?.title ?: "") }
-    var content by remember(entry?.id) { mutableStateOf(entry?.content ?: "") }
+    var richDoc by remember(entry?.id) { mutableStateOf(RichTextCodec.decode(entry?.content ?: "")) }
+    var contentValue by remember(entry?.id) {
+        val initialText = richDoc.text
+        mutableStateOf(TextFieldValue(text = initialText, selection = TextRange(initialText.length)))
+    }
+    var typingStyle by remember(entry?.id) { mutableStateOf(ActiveTypingStyle()) }
+    var isContentFocused by remember { mutableStateOf(false) }
+    val isImeVisible = WindowInsets.isImeVisible
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+
+    LaunchedEffect(contentValue.text, contentValue.selection, isImeVisible, isContentFocused) {
+        if (isEditing && isContentFocused && isImeVisible) {
+            val layout = textLayoutResult ?: return@LaunchedEffect
+            val cursorOffset = contentValue.selection.end.coerceIn(0, layout.layoutInput.text.length)
+            val rect = layout.getCursorRect(cursorOffset)
+            // Add small breathing room below the cursor so the active line sits clearly above the toolbar
+            val paddedRect = rect.copy(bottom = rect.bottom + 48f)
+            bringIntoViewRequester.bringIntoView(paddedRect)
+        }
+    }
+    val activeStyle = remember(richDoc, contentValue.selection, typingStyle) {
+        RichTextCodec.styleAtSelection(richDoc, contentValue.selection, typingStyle)
+    }
+
     var selectedMood by remember(entry?.id) { mutableStateOf(entry?.mood ?: Mood.CALM) }
     var isFavorite by remember(entry?.id) { mutableStateOf(entry?.isFavorite ?: false) }
     var mediaList by remember(entry?.id) { mutableStateOf(entry?.mediaAttachments ?: emptyList()) }
@@ -109,7 +152,9 @@ fun JournalEditorScreen(
     LaunchedEffect(entry) {
         if (entry != null && !isEditing) {
             title = entry.title
-            content = entry.content
+            val decoded = RichTextCodec.decode(entry.content)
+            richDoc = decoded
+            contentValue = TextFieldValue(text = decoded.text, selection = TextRange(decoded.text.length))
             selectedMood = entry.mood
             isFavorite = entry.isFavorite
             mediaList = entry.mediaAttachments
@@ -128,6 +173,27 @@ fun JournalEditorScreen(
     var previewImagePath by remember { mutableStateOf<String?>(null) }
     var playingAudioUri by remember { mutableStateOf<String?>(null) }
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var audioPositionMs by remember { mutableIntStateOf(0) }
+    var audioDurationMs by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(playingAudioUri, mediaPlayer) {
+        val player = mediaPlayer
+        if (playingAudioUri != null && player != null) {
+            while (playingAudioUri != null && mediaPlayer === player) {
+                try {
+                    if (player.isPlaying) {
+                        audioPositionMs = player.currentPosition.coerceAtLeast(0)
+                        if (player.duration > 0) {
+                            audioDurationMs = player.duration
+                        }
+                    }
+                } catch (_: Exception) {
+                    break
+                }
+                delay(100)
+            }
+        }
+    }
 
     LaunchedEffect(isRecordingAudio) {
         if (isRecordingAudio) {
@@ -337,6 +403,8 @@ fun JournalEditorScreen(
             }
             mediaPlayer = null
             playingAudioUri = null
+            audioPositionMs = 0
+            audioDurationMs = 0
             return
         }
         try {
@@ -352,6 +420,7 @@ fun JournalEditorScreen(
                 start()
                 setOnCompletionListener {
                     playingAudioUri = null
+                    audioPositionMs = 0
                     try {
                         release()
                     } catch (_: Exception) {
@@ -359,11 +428,15 @@ fun JournalEditorScreen(
                     mediaPlayer = null
                 }
             }
+            audioDurationMs = player.duration.coerceAtLeast(0)
+            audioPositionMs = 0
             mediaPlayer = player
             playingAudioUri = path
         } catch (_: Exception) {
             Toast.makeText(context, "Unable to play audio clip", Toast.LENGTH_SHORT).show()
             playingAudioUri = null
+            audioPositionMs = 0
+            audioDurationMs = 0
         }
     }
 
@@ -385,8 +458,32 @@ fun JournalEditorScreen(
     val formattedDate = remember(displayTimestamp) {
         SimpleDateFormat("EEE, MMM d • h:mm a", Locale.getDefault()).format(Date(displayTimestamp))
     }
-    val wordCount = remember(content) {
-        content.split("\\s+".toRegex()).count { it.isNotBlank() }
+    val wordCount = remember(richDoc.text) {
+        richDoc.text.split("\\s+".toRegex()).count { it.isNotBlank() }
+    }
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+
+    fun applyFormattingToSelection(
+        updateTyping: (ActiveTypingStyle) -> ActiveTypingStyle,
+        updateSpan: (com.example.myjournal.ui.util.RichSpan) -> com.example.myjournal.ui.util.RichSpan
+    ) {
+        val selStart = minOf(contentValue.selection.start, contentValue.selection.end)
+        val selEnd = maxOf(contentValue.selection.start, contentValue.selection.end)
+        if (selStart < selEnd) {
+            richDoc = RichTextCodec.applySpanStyle(richDoc, selStart, selEnd, updateSpan)
+        } else {
+            typingStyle = updateTyping(typingStyle)
+        }
+    }
+
+    fun applyHeaderToCurrentLines(level: HeaderLevel) {
+        val (lineStart, lineEnd) = RichTextCodec.lineBoundsForSelection(contentValue.text, contentValue.selection)
+        if (lineEnd > lineStart) {
+            richDoc = RichTextCodec.applySpanStyle(richDoc, lineStart, lineEnd) { span ->
+                span.copy(headerLevel = level)
+            }
+        }
+        typingStyle = typingStyle.copy(headerLevel = level)
     }
 
     Scaffold(
@@ -469,7 +566,8 @@ fun JournalEditorScreen(
                             if (isEditing) {
                                 Button(
                                     onClick = {
-                                        onSave(title, content, selectedMood, isFavorite, mediaList)
+                                        val encodedContent = RichTextCodec.encode(richDoc)
+                                        onSave(title, encodedContent, selectedMood, isFavorite, mediaList)
                                     },
                                     shape = CircleShape,
                                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -512,6 +610,79 @@ fun JournalEditorScreen(
                     modifier = Modifier.navigationBarsPadding().imePadding()
                 ) {
                     Column {
+                        // Keyboard-attached formatting toolbar: shown only when content editor is focused and IME is visible
+                        AnimatedVisibility(
+                            visible = isContentFocused && isImeVisible,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut()
+                        ) {
+                            EditorFormattingToolbar(
+                                activeStyle = activeStyle,
+                                onToggleBold = {
+                                    val nextBold = !activeStyle.bold
+                                    applyFormattingToSelection(
+                                        updateTyping = { it.copy(bold = nextBold) },
+                                        updateSpan = { it.copy(bold = nextBold) }
+                                    )
+                                },
+                                onToggleUnderline = {
+                                    val nextUnderline = !activeStyle.underline
+                                    applyFormattingToSelection(
+                                        updateTyping = { it.copy(underline = nextUnderline) },
+                                        updateSpan = { it.copy(underline = nextUnderline) }
+                                    )
+                                },
+                                onSelectHighlight = { colorArgb ->
+                                    applyFormattingToSelection(
+                                        updateTyping = { it.copy(highlightColor = colorArgb) },
+                                        updateSpan = { it.copy(highlightColor = colorArgb) }
+                                    )
+                                },
+                                onSelectTextColor = { colorArgb ->
+                                    applyFormattingToSelection(
+                                        updateTyping = { it.copy(textColor = colorArgb) },
+                                        updateSpan = { it.copy(textColor = colorArgb) }
+                                    )
+                                },
+                                onSelectHeader = { level ->
+                                    applyHeaderToCurrentLines(level)
+                                },
+                                onToggleBulletList = {
+                                    val (updatedValue, updatedDoc) = RichTextCodec.toggleLinePrefix(
+                                        value = contentValue,
+                                        doc = richDoc,
+                                        prefixToToggle = RichTextCodec.BULLET_PREFIX,
+                                        otherPrefixes = listOf(
+                                            RichTextCodec.CHECK_UNCHECKED_PREFIX,
+                                            RichTextCodec.CHECK_CHECKED_PREFIX
+                                        )
+                                    )
+                                    contentValue = updatedValue
+                                    richDoc = updatedDoc
+                                },
+                                onToggleChecklist = {
+                                    val (updatedValue, updatedDoc) = RichTextCodec.toggleLinePrefix(
+                                        value = contentValue,
+                                        doc = richDoc,
+                                        prefixToToggle = RichTextCodec.CHECK_UNCHECKED_PREFIX,
+                                        otherPrefixes = listOf(
+                                            RichTextCodec.BULLET_PREFIX,
+                                            RichTextCodec.CHECK_CHECKED_PREFIX
+                                        )
+                                    )
+                                    contentValue = updatedValue
+                                    richDoc = updatedDoc
+                                },
+                                onSelectFontFamily = { font ->
+                                    val storedFont = if (font == EditorFontFamily.DEFAULT) null else font
+                                    applyFormattingToSelection(
+                                        updateTyping = { it.copy(fontFamily = storedFont) },
+                                        updateSpan = { it.copy(fontFamily = storedFont) }
+                                    )
+                                }
+                            )
+                        }
+
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Row(
                             modifier = Modifier
@@ -650,20 +821,62 @@ fun JournalEditorScreen(
                     )
 
                     BasicTextField(
-                        value = content,
-                        onValueChange = { content = it },
+                        value = contentValue,
+                        onValueChange = { newValue ->
+                            val textChanged = newValue.text != contentValue.text
+                            if (textChanged) {
+                                richDoc = RichTextCodec.onTextChanged(richDoc, newValue.text, typingStyle)
+                                contentValue = newValue
+                            } else if (
+                                newValue.selection.collapsed &&
+                                newValue.selection != contentValue.selection
+                            ) {
+                                // Toggle checkbox directly when tapping the box glyph ("☐" / "☑") in the text
+                                val cursor = newValue.selection.start
+                                val (lineStart, lineEnd) = RichTextCodec.lineBoundsForSelection(
+                                    newValue.text,
+                                    newValue.selection
+                                )
+                                val lineText = newValue.text.substring(lineStart, lineEnd)
+                                val tappedBox = RichTextCodec.isChecklistLine(lineText) &&
+                                    (cursor == lineStart || cursor == lineStart + 1)
+                                if (tappedBox) {
+                                    val (toggledValue, toggledDoc) = RichTextCodec.toggleCheckboxAtSelection(
+                                        value = newValue,
+                                        doc = richDoc
+                                    )
+                                    val afterBox = (lineStart + 2).coerceAtMost(toggledValue.text.length)
+                                    richDoc = toggledDoc
+                                    contentValue = toggledValue.copy(selection = TextRange(afterBox))
+                                } else {
+                                    contentValue = newValue
+                                }
+                            } else {
+                                contentValue = newValue
+                            }
+                        },
+                        visualTransformation = remember(richDoc, onSurfaceColor) {
+                            RichTextCodec.visualTransformation(richDoc, onSurfaceColor)
+                        },
+                        onTextLayout = { layout ->
+                            textLayoutResult = layout
+                        },
                         textStyle = TextStyle(
                             fontSize = 16.sp,
                             lineHeight = 26.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = onSurfaceColor
                         ),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 160.dp),
+                            .defaultMinSize(minHeight = 160.dp)
+                            .bringIntoViewRequester(bringIntoViewRequester)
+                            .onFocusChanged { focusState ->
+                                isContentFocused = focusState.isFocused
+                            },
                         decorationBox = { innerTextField ->
                             Box {
-                                if (content.isEmpty()) {
+                                if (contentValue.text.isEmpty()) {
                                     Text(
                                         text = "Write your thoughts and reflections...",
                                         style = MaterialTheme.typography.bodyLarge,
@@ -763,12 +976,88 @@ fun JournalEditorScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
-                    Text(
-                        text = content.ifBlank { "No text recorded for this memory." },
-                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
-                        color = if (content.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
-                        else MaterialTheme.colorScheme.onSurface
-                    )
+                    if (richDoc.text.isBlank()) {
+                        Text(
+                            text = "No text recorded for this memory.",
+                            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        val lines = remember(richDoc.text) { richDoc.text.split('\n') }
+                        val hasChecklist = remember(lines) { lines.any { RichTextCodec.isChecklistLine(it) } }
+                        if (!hasChecklist) {
+                            val rendered = remember(richDoc, onSurfaceColor) {
+                                RichTextCodec.toAnnotatedString(richDoc, onSurfaceColor)
+                            }
+                            Text(
+                                text = rendered,
+                                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
+                                color = onSurfaceColor
+                            )
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                lines.forEachIndexed { index, line ->
+                                    when {
+                                        line.startsWith(RichTextCodec.CHECK_UNCHECKED_PREFIX) ||
+                                            line.startsWith(RichTextCodec.CHECK_CHECKED_PREFIX) -> {
+                                            val isChecked = line.startsWith(RichTextCodec.CHECK_CHECKED_PREFIX)
+                                            val itemText = line
+                                                .removePrefix(RichTextCodec.CHECK_UNCHECKED_PREFIX)
+                                                .removePrefix(RichTextCodec.CHECK_CHECKED_PREFIX)
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clickable {
+                                                        val updated = RichTextCodec.toggleCheckboxAtLine(richDoc, index)
+                                                        richDoc = updated
+                                                        contentValue = TextFieldValue(
+                                                            text = updated.text,
+                                                            selection = TextRange(updated.text.length)
+                                                        )
+                                                        onUpdateContentDirect?.invoke(RichTextCodec.encode(updated))
+                                                    }
+                                                    .padding(vertical = 2.dp)
+                                            ) {
+                                                Checkbox(
+                                                    checked = isChecked,
+                                                    onCheckedChange = {
+                                                        val updated = RichTextCodec.toggleCheckboxAtLine(richDoc, index)
+                                                        richDoc = updated
+                                                        contentValue = TextFieldValue(
+                                                            text = updated.text,
+                                                            selection = TextRange(updated.text.length)
+                                                        )
+                                                        onUpdateContentDirect?.invoke(RichTextCodec.encode(updated))
+                                                    }
+                                                )
+                                                Text(
+                                                    text = itemText,
+                                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                                        lineHeight = 26.sp,
+                                                        textDecoration = if (isChecked) TextDecoration.LineThrough else null
+                                                    ),
+                                                    color = if (isChecked) {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    } else {
+                                                        onSurfaceColor
+                                                    }
+                                                )
+                                            }
+                                        }
+                                        else -> {
+                                            Text(
+                                                text = line,
+                                                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
+                                                color = onSurfaceColor
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -818,9 +1107,12 @@ fun JournalEditorScreen(
                     }
 
                     audioMedia.forEach { item ->
+                        val isThisPlaying = playingAudioUri == item.uri
                         AudioMediaCard(
                             media = item,
-                            isPlaying = playingAudioUri == item.uri,
+                            isPlaying = isThisPlaying,
+                            positionMs = if (isThisPlaying) audioPositionMs else 0,
+                            durationMs = if (isThisPlaying) audioDurationMs else 0,
                             isEditing = isEditing,
                             onPlayPause = { toggleAudioPlayback(item.uri) },
                             onRemove = {
@@ -1189,13 +1481,48 @@ private fun VisualMediaCard(
 private fun AudioMediaCard(
     media: MediaAttachment,
     isPlaying: Boolean,
+    positionMs: Int,
+    durationMs: Int,
     isEditing: Boolean,
     onPlayPause: () -> Unit,
     onRemove: () -> Unit
 ) {
-    val fileName = remember(media.uri) {
-        media.uri.substringAfterLast('/').substringAfterLast('%').ifBlank { "Voice note" }
+    val context = LocalContext.current
+    val staticDurationMs = remember(media.uri) {
+        val retriever = MediaMetadataRetriever()
+        try {
+            val file = File(media.uri)
+            if (file.exists()) {
+                retriever.setDataSource(file.absolutePath)
+            } else {
+                retriever.setDataSource(context, Uri.parse(media.uri))
+            }
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toIntOrNull() ?: 0
+        } catch (_: Exception) {
+            0
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
     }
+
+    val totalMs = if (durationMs > 0) durationMs else staticDurationMs
+    val currentMs = if (isPlaying) positionMs.coerceIn(0, totalMs.coerceAtLeast(1)) else 0
+    val remainingMs = (totalMs - currentMs).coerceAtLeast(0)
+    val progress = if (isPlaying && totalMs > 0) {
+        (currentMs.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val remainingSec = (remainingMs + 500) / 1000
+    val timeText = String.format(
+        Locale.getDefault(),
+        "%02d:%02d",
+        remainingSec / 60,
+        remainingSec % 60
+    )
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1231,15 +1558,26 @@ private fun AudioMediaCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = fileName,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Voice note",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = timeText,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 LinearProgressIndicator(
-                    progress = { if (isPlaying) 0.55f else 0.15f },
+                    progress = { progress },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp)

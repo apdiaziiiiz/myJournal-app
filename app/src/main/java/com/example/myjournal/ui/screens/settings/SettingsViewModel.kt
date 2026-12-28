@@ -153,7 +153,7 @@ class SettingsViewModel @Inject constructor(
                         sb.appendLine(memory.title)
                         sb.appendLine("${sdf.format(Date(memory.timestamp))} | Mood: ${memory.mood.title}${if (memory.isFavorite) " | ★ Favorite" else ""}")
                         sb.appendLine()
-                        sb.appendLine(memory.content)
+                        sb.appendLine(com.example.myjournal.ui.util.RichTextCodec.toPlainText(memory.content))
                         if (memory.mediaAttachments.isNotEmpty()) {
                             sb.appendLine()
                             sb.appendLine("Attachments: ${memory.mediaAttachments.size}")
