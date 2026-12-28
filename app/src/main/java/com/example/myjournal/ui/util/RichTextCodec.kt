@@ -275,31 +275,37 @@ object RichTextCodec {
         val newChangedEnd = newText.length - suffix
         val delta = newText.length - oldText.length
 
-        val adjusted = oldDoc.spans.mapNotNull { span ->
-            val newStart: Int
-            val newEnd: Int
+        val isPureInsertWithStyle = delta > 0 && oldChangedEnd == prefix && typingStyle.hasAnyStyle
+
+        val adjusted = mutableListOf<RichSpan>()
+        oldDoc.spans.forEach { span ->
             when {
-                span.end <= prefix -> {
-                    newStart = span.start
-                    newEnd = span.end
-                }
+                span.end <= prefix -> adjusted.add(span)
                 span.start >= oldChangedEnd -> {
-                    newStart = span.start + delta
-                    newEnd = span.end + delta
+                    val s = (span.start + delta).coerceIn(0, newText.length)
+                    val e = (span.end + delta).coerceIn(0, newText.length)
+                    if (e > s && span.hasAnyStyle) adjusted.add(span.copy(start = s, end = e))
+                }
+                isPureInsertWithStyle && span.start < prefix && span.end > prefix -> {
+                    // Split the existing span around the newly inserted characters so the user
+                    // can switch font, color, or style even in the middle of the same word.
+                    adjusted.add(span.copy(end = prefix))
+                    val rightStart = newChangedEnd.coerceIn(0, newText.length)
+                    val rightEnd = (span.end + delta).coerceIn(0, newText.length)
+                    if (rightEnd > rightStart) {
+                        adjusted.add(span.copy(start = rightStart, end = rightEnd))
+                    }
                 }
                 else -> {
-                    newStart = minOf(span.start, prefix)
-                    newEnd = if (span.end >= oldChangedEnd) {
-                        span.end + delta
-                    } else {
-                        newChangedEnd
+                    val newStart = minOf(span.start, prefix).coerceIn(0, newText.length)
+                    val newEnd = (if (span.end >= oldChangedEnd) span.end + delta else newChangedEnd)
+                        .coerceIn(0, newText.length)
+                    if (newEnd > newStart && span.hasAnyStyle) {
+                        adjusted.add(span.copy(start = newStart, end = newEnd))
                     }
                 }
             }
-            val s = newStart.coerceIn(0, newText.length)
-            val e = newEnd.coerceIn(0, newText.length)
-            if (e > s && span.hasAnyStyle) span.copy(start = s, end = e) else null
-        }.toMutableList()
+        }
 
         if (delta > 0 && newChangedEnd > prefix && typingStyle.hasAnyStyle) {
             adjusted.add(
@@ -327,25 +333,22 @@ object RichTextCodec {
         selection: TextRange,
         fallback: ActiveTypingStyle
     ): ActiveTypingStyle {
-        if (doc.spans.isEmpty()) return fallback
         val start = minOf(selection.start, selection.end)
         val end = maxOf(selection.start, selection.end)
-        val probe = if (start < end) {
-            doc.spans.filter { it.start <= start && it.end >= end }
-                .ifEmpty { doc.spans.filter { it.start < end && it.end > start } }
-        } else {
-            val cursor = (start - 1).coerceAtLeast(0)
-            doc.spans.filter { start in it.start..it.end && (cursor in it.start until it.end || it.start == start) }
+        if (start == end) {
+            return fallback
         }
-        if (probe.isEmpty()) return fallback
+        val probe = doc.spans.filter { it.start <= start && it.end >= end }
+            .ifEmpty { doc.spans.filter { it.start < end && it.end > start } }
+        if (probe.isEmpty()) return ActiveTypingStyle()
 
         return ActiveTypingStyle(
-            bold = probe.any { it.bold } || fallback.bold,
-            underline = probe.any { it.underline } || fallback.underline,
-            highlightColor = probe.lastOrNull { it.highlightColor != null }?.highlightColor ?: fallback.highlightColor,
-            textColor = probe.lastOrNull { it.textColor != null }?.textColor ?: fallback.textColor,
-            fontFamily = probe.lastOrNull { it.fontFamily != null }?.fontFamily ?: fallback.fontFamily,
-            headerLevel = probe.lastOrNull { it.headerLevel != HeaderLevel.NONE }?.headerLevel ?: fallback.headerLevel
+            bold = probe.any { it.bold },
+            underline = probe.any { it.underline },
+            highlightColor = probe.lastOrNull { it.highlightColor != null }?.highlightColor,
+            textColor = probe.lastOrNull { it.textColor != null }?.textColor,
+            fontFamily = probe.lastOrNull { it.fontFamily != null }?.fontFamily,
+            headerLevel = probe.lastOrNull { it.headerLevel != HeaderLevel.NONE }?.headerLevel ?: HeaderLevel.NONE
         )
     }
 
