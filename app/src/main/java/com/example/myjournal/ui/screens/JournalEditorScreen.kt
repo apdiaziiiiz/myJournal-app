@@ -23,6 +23,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,6 +60,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -123,6 +126,19 @@ fun JournalEditorScreen(
     var typingStyle by remember(entry?.id) { mutableStateOf(ActiveTypingStyle()) }
     var isContentFocused by remember { mutableStateOf(false) }
     val isImeVisible = WindowInsets.isImeVisible
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+
+    LaunchedEffect(contentValue.text, contentValue.selection, isImeVisible, isContentFocused) {
+        if (isEditing && isContentFocused && isImeVisible) {
+            val layout = textLayoutResult ?: return@LaunchedEffect
+            val cursorOffset = contentValue.selection.end.coerceIn(0, layout.layoutInput.text.length)
+            val rect = layout.getCursorRect(cursorOffset)
+            // Add small breathing room below the cursor so the active line sits clearly above the toolbar
+            val paddedRect = rect.copy(bottom = rect.bottom + 48f)
+            bringIntoViewRequester.bringIntoView(paddedRect)
+        }
+    }
     val activeStyle = remember(richDoc, contentValue.selection, typingStyle) {
         RichTextCodec.styleAtSelection(richDoc, contentValue.selection, typingStyle)
     }
@@ -801,6 +817,9 @@ fun JournalEditorScreen(
                         visualTransformation = remember(richDoc, onSurfaceColor) {
                             RichTextCodec.visualTransformation(richDoc, onSurfaceColor)
                         },
+                        onTextLayout = { layout ->
+                            textLayoutResult = layout
+                        },
                         textStyle = TextStyle(
                             fontSize = 16.sp,
                             lineHeight = 26.sp,
@@ -810,6 +829,7 @@ fun JournalEditorScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 160.dp)
+                            .bringIntoViewRequester(bringIntoViewRequester)
                             .onFocusChanged { focusState ->
                                 isContentFocused = focusState.isFocused
                             },
