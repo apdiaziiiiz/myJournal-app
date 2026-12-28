@@ -62,4 +62,13 @@ class JournalEditorViewModel @Inject constructor(
             journalUseCases.toggleFavorite(existing.id, isFavorite)
         }
     }
+
+    fun updateContentDirect(encodedContent: String) {
+        val existing = _currentEntry.value ?: return
+        val updated = existing.copy(content = encodedContent)
+        _currentEntry.value = updated
+        viewModelScope.launch {
+            journalUseCases.saveEntry(updated)
+        }
+    }
 }
