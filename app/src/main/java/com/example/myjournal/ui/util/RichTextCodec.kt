@@ -452,6 +452,58 @@ object RichTextCodec {
         ) to updatedDoc
     }
 
+    /**
+     * Toggles a checkbox line between unchecked ("☐ ") and checked ("☑ ") in Edit mode,
+     * preserving the cursor/selection and existing rich-text spans.
+     */
+    fun toggleCheckboxAtSelection(
+        value: TextFieldValue,
+        doc: RichTextDocument
+    ): Pair<TextFieldValue, RichTextDocument> {
+        val text = value.text
+        val (blockStart, blockEnd) = lineBoundsForSelection(text, value.selection)
+        val blockText = text.substring(blockStart, blockEnd)
+        val lines = blockText.split('\n')
+
+        val transformedLines = lines.map { line ->
+            when {
+                line.startsWith(CHECK_UNCHECKED_PREFIX) ->
+                    CHECK_CHECKED_PREFIX + line.removePrefix(CHECK_UNCHECKED_PREFIX)
+                line.startsWith(CHECK_CHECKED_PREFIX) ->
+                    CHECK_UNCHECKED_PREFIX + line.removePrefix(CHECK_CHECKED_PREFIX)
+                else -> line
+            }
+        }
+        val newBlock = transformedLines.joinToString("\n")
+        if (newBlock == blockText) return value to doc
+
+        val newText = text.replaceRange(blockStart, blockEnd, newBlock)
+        val updatedDoc = onTextChanged(doc, newText, ActiveTypingStyle())
+        return value.copy(text = newText) to updatedDoc
+    }
+
+    /**
+     * Toggles a checkbox on the specified 0-based [lineIndex] (used in View mode).
+     */
+    fun toggleCheckboxAtLine(doc: RichTextDocument, lineIndex: Int): RichTextDocument {
+        val lines = doc.text.split('\n').toMutableList()
+        if (lineIndex !in lines.indices) return doc
+        val line = lines[lineIndex]
+        val updatedLine = when {
+            line.startsWith(CHECK_UNCHECKED_PREFIX) ->
+                CHECK_CHECKED_PREFIX + line.removePrefix(CHECK_UNCHECKED_PREFIX)
+            line.startsWith(CHECK_CHECKED_PREFIX) ->
+                CHECK_UNCHECKED_PREFIX + line.removePrefix(CHECK_CHECKED_PREFIX)
+            else -> return doc
+        }
+        lines[lineIndex] = updatedLine
+        val newText = lines.joinToString("\n")
+        return onTextChanged(doc, newText, ActiveTypingStyle())
+    }
+
+    fun isChecklistLine(line: String): Boolean =
+        line.startsWith(CHECK_UNCHECKED_PREFIX) || line.startsWith(CHECK_CHECKED_PREFIX)
+
     private fun findUncoveredSegments(
         spans: List<RichSpan>,
         start: Int,
