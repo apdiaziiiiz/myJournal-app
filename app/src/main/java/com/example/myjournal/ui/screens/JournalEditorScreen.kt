@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -104,7 +105,8 @@ fun JournalEditorScreen(
         mediaAttachments: List<MediaAttachment>
     ) -> Unit,
     onBack: () -> Unit,
-    onToggleFavoriteDirect: ((Boolean) -> Unit)? = null
+    onToggleFavoriteDirect: ((Boolean) -> Unit)? = null,
+    onUpdateContentDirect: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -415,6 +417,11 @@ fun JournalEditorScreen(
         richDoc.text.split("\\s+".toRegex()).count { it.isNotBlank() }
     }
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val isCurrentLineChecklist = remember(contentValue.text, contentValue.selection) {
+        val (lineStart, lineEnd) = RichTextCodec.lineBoundsForSelection(contentValue.text, contentValue.selection)
+        val lineSlice = contentValue.text.substring(lineStart, lineEnd)
+        lineSlice.split('\n').any { RichTextCodec.isChecklistLine(it) }
+    }
 
     fun applyFormattingToSelection(
         updateTyping: (ActiveTypingStyle) -> ActiveTypingStyle,
@@ -622,6 +629,15 @@ fun JournalEditorScreen(
                                             RichTextCodec.BULLET_PREFIX,
                                             RichTextCodec.CHECK_CHECKED_PREFIX
                                         )
+                                    )
+                                    contentValue = updatedValue
+                                    richDoc = updatedDoc
+                                },
+                                isCurrentLineChecklist = isCurrentLineChecklist,
+                                onToggleCheckboxChecked = {
+                                    val (updatedValue, updatedDoc) = RichTextCodec.toggleCheckboxAtSelection(
+                                        value = contentValue,
+                                        doc = richDoc
                                     )
                                     contentValue = updatedValue
                                     richDoc = updatedDoc
@@ -906,14 +922,80 @@ fun JournalEditorScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        val rendered = remember(richDoc, onSurfaceColor) {
-                            RichTextCodec.toAnnotatedString(richDoc, onSurfaceColor)
+                        val lines = remember(richDoc.text) { richDoc.text.split('\n') }
+                        val hasChecklist = remember(lines) { lines.any { RichTextCodec.isChecklistLine(it) } }
+                        if (!hasChecklist) {
+                            val rendered = remember(richDoc, onSurfaceColor) {
+                                RichTextCodec.toAnnotatedString(richDoc, onSurfaceColor)
+                            }
+                            Text(
+                                text = rendered,
+                                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
+                                color = onSurfaceColor
+                            )
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                lines.forEachIndexed { index, line ->
+                                    when {
+                                        line.startsWith(RichTextCodec.CHECK_UNCHECKED_PREFIX) ||
+                                            line.startsWith(RichTextCodec.CHECK_CHECKED_PREFIX) -> {
+                                            val isChecked = line.startsWith(RichTextCodec.CHECK_CHECKED_PREFIX)
+                                            val itemText = line
+                                                .removePrefix(RichTextCodec.CHECK_UNCHECKED_PREFIX)
+                                                .removePrefix(RichTextCodec.CHECK_CHECKED_PREFIX)
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clickable {
+                                                        val updated = RichTextCodec.toggleCheckboxAtLine(richDoc, index)
+                                                        richDoc = updated
+                                                        contentValue = TextFieldValue(
+                                                            text = updated.text,
+                                                            selection = TextRange(updated.text.length)
+                                                        )
+                                                        onUpdateContentDirect?.invoke(RichTextCodec.encode(updated))
+                                                    }
+                                                    .padding(vertical = 2.dp)
+                                            ) {
+                                                Checkbox(
+                                                    checked = isChecked,
+                                                    onCheckedChange = {
+                                                        val updated = RichTextCodec.toggleCheckboxAtLine(richDoc, index)
+                                                        richDoc = updated
+                                                        contentValue = TextFieldValue(
+                                                            text = updated.text,
+                                                            selection = TextRange(updated.text.length)
+                                                        )
+                                                        onUpdateContentDirect?.invoke(RichTextCodec.encode(updated))
+                                                    }
+                                                )
+                                                Text(
+                                                    text = itemText,
+                                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                                        lineHeight = 26.sp,
+                                                        textDecoration = if (isChecked) TextDecoration.LineThrough else null
+                                                    ),
+                                                    color = if (isChecked) {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    } else {
+                                                        onSurfaceColor
+                                                    }
+                                                )
+                                            }
+                                        }
+                                        else -> {
+                                            Text(
+                                                text = line,
+                                                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
+                                                color = onSurfaceColor
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        Text(
-                            text = rendered,
-                            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
-                            color = onSurfaceColor
-                        )
                     }
                 }
             }
