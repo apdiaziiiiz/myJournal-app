@@ -13,6 +13,11 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,14 +52,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,7 +73,12 @@ import com.example.myjournal.domain.model.JournalEntry
 import com.example.myjournal.domain.model.MediaAttachment
 import com.example.myjournal.domain.model.MediaType
 import com.example.myjournal.domain.model.Mood
+import com.example.myjournal.ui.components.EditorFormattingToolbar
+import com.example.myjournal.ui.util.ActiveTypingStyle
+import com.example.myjournal.ui.util.EditorFontFamily
+import com.example.myjournal.ui.util.HeaderLevel
 import com.example.myjournal.ui.util.LocalMediaStorage
+import com.example.myjournal.ui.util.RichTextCodec
 import com.example.myjournal.ui.util.accentColor
 import com.example.myjournal.ui.util.icon
 import com.example.myjournal.ui.util.rememberLocalImageBitmap
@@ -100,7 +113,18 @@ fun JournalEditorScreen(
     var isEditing by remember(entry?.id) { mutableStateOf(entry == null) }
 
     var title by remember(entry?.id) { mutableStateOf(entry?.title ?: "") }
-    var content by remember(entry?.id) { mutableStateOf(entry?.content ?: "") }
+    var richDoc by remember(entry?.id) { mutableStateOf(RichTextCodec.decode(entry?.content ?: "")) }
+    var contentValue by remember(entry?.id) {
+        val initialText = richDoc.text
+        mutableStateOf(TextFieldValue(text = initialText, selection = TextRange(initialText.length)))
+    }
+    var typingStyle by remember(entry?.id) { mutableStateOf(ActiveTypingStyle()) }
+    var isContentFocused by remember { mutableStateOf(false) }
+    val isImeVisible = WindowInsets.isImeVisible
+    val activeStyle = remember(richDoc, contentValue.selection, typingStyle) {
+        RichTextCodec.styleAtSelection(richDoc, contentValue.selection, typingStyle)
+    }
+
     var selectedMood by remember(entry?.id) { mutableStateOf(entry?.mood ?: Mood.CALM) }
     var isFavorite by remember(entry?.id) { mutableStateOf(entry?.isFavorite ?: false) }
     var mediaList by remember(entry?.id) { mutableStateOf(entry?.mediaAttachments ?: emptyList()) }
@@ -109,7 +133,9 @@ fun JournalEditorScreen(
     LaunchedEffect(entry) {
         if (entry != null && !isEditing) {
             title = entry.title
-            content = entry.content
+            val decoded = RichTextCodec.decode(entry.content)
+            richDoc = decoded
+            contentValue = TextFieldValue(text = decoded.text, selection = TextRange(decoded.text.length))
             selectedMood = entry.mood
             isFavorite = entry.isFavorite
             mediaList = entry.mediaAttachments
@@ -385,8 +411,32 @@ fun JournalEditorScreen(
     val formattedDate = remember(displayTimestamp) {
         SimpleDateFormat("EEE, MMM d • h:mm a", Locale.getDefault()).format(Date(displayTimestamp))
     }
-    val wordCount = remember(content) {
-        content.split("\\s+".toRegex()).count { it.isNotBlank() }
+    val wordCount = remember(richDoc.text) {
+        richDoc.text.split("\\s+".toRegex()).count { it.isNotBlank() }
+    }
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+
+    fun applyFormattingToSelection(
+        updateTyping: (ActiveTypingStyle) -> ActiveTypingStyle,
+        updateSpan: (com.example.myjournal.ui.util.RichSpan) -> com.example.myjournal.ui.util.RichSpan
+    ) {
+        val selStart = minOf(contentValue.selection.start, contentValue.selection.end)
+        val selEnd = maxOf(contentValue.selection.start, contentValue.selection.end)
+        if (selStart < selEnd) {
+            richDoc = RichTextCodec.applySpanStyle(richDoc, selStart, selEnd, updateSpan)
+        } else {
+            typingStyle = updateTyping(typingStyle)
+        }
+    }
+
+    fun applyHeaderToCurrentLines(level: HeaderLevel) {
+        val (lineStart, lineEnd) = RichTextCodec.lineBoundsForSelection(contentValue.text, contentValue.selection)
+        if (lineEnd > lineStart) {
+            richDoc = RichTextCodec.applySpanStyle(richDoc, lineStart, lineEnd) { span ->
+                span.copy(headerLevel = level)
+            }
+        }
+        typingStyle = typingStyle.copy(headerLevel = level)
     }
 
     Scaffold(
@@ -469,7 +519,8 @@ fun JournalEditorScreen(
                             if (isEditing) {
                                 Button(
                                     onClick = {
-                                        onSave(title, content, selectedMood, isFavorite, mediaList)
+                                        val encodedContent = RichTextCodec.encode(richDoc)
+                                        onSave(title, encodedContent, selectedMood, isFavorite, mediaList)
                                     },
                                     shape = CircleShape,
                                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -512,6 +563,79 @@ fun JournalEditorScreen(
                     modifier = Modifier.navigationBarsPadding().imePadding()
                 ) {
                     Column {
+                        // Keyboard-attached formatting toolbar: shown only when content editor is focused and IME is visible
+                        AnimatedVisibility(
+                            visible = isContentFocused && isImeVisible,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut()
+                        ) {
+                            EditorFormattingToolbar(
+                                activeStyle = activeStyle,
+                                onToggleBold = {
+                                    val nextBold = !activeStyle.bold
+                                    applyFormattingToSelection(
+                                        updateTyping = { it.copy(bold = nextBold) },
+                                        updateSpan = { it.copy(bold = nextBold) }
+                                    )
+                                },
+                                onToggleUnderline = {
+                                    val nextUnderline = !activeStyle.underline
+                                    applyFormattingToSelection(
+                                        updateTyping = { it.copy(underline = nextUnderline) },
+                                        updateSpan = { it.copy(underline = nextUnderline) }
+                                    )
+                                },
+                                onSelectHighlight = { colorArgb ->
+                                    applyFormattingToSelection(
+                                        updateTyping = { it.copy(highlightColor = colorArgb) },
+                                        updateSpan = { it.copy(highlightColor = colorArgb) }
+                                    )
+                                },
+                                onSelectTextColor = { colorArgb ->
+                                    applyFormattingToSelection(
+                                        updateTyping = { it.copy(textColor = colorArgb) },
+                                        updateSpan = { it.copy(textColor = colorArgb) }
+                                    )
+                                },
+                                onSelectHeader = { level ->
+                                    applyHeaderToCurrentLines(level)
+                                },
+                                onToggleBulletList = {
+                                    val (updatedValue, updatedDoc) = RichTextCodec.toggleLinePrefix(
+                                        value = contentValue,
+                                        doc = richDoc,
+                                        prefixToToggle = RichTextCodec.BULLET_PREFIX,
+                                        otherPrefixes = listOf(
+                                            RichTextCodec.CHECK_UNCHECKED_PREFIX,
+                                            RichTextCodec.CHECK_CHECKED_PREFIX
+                                        )
+                                    )
+                                    contentValue = updatedValue
+                                    richDoc = updatedDoc
+                                },
+                                onToggleChecklist = {
+                                    val (updatedValue, updatedDoc) = RichTextCodec.toggleLinePrefix(
+                                        value = contentValue,
+                                        doc = richDoc,
+                                        prefixToToggle = RichTextCodec.CHECK_UNCHECKED_PREFIX,
+                                        otherPrefixes = listOf(
+                                            RichTextCodec.BULLET_PREFIX,
+                                            RichTextCodec.CHECK_CHECKED_PREFIX
+                                        )
+                                    )
+                                    contentValue = updatedValue
+                                    richDoc = updatedDoc
+                                },
+                                onSelectFontFamily = { font ->
+                                    val storedFont = if (font == EditorFontFamily.DEFAULT) null else font
+                                    applyFormattingToSelection(
+                                        updateTyping = { it.copy(fontFamily = storedFont) },
+                                        updateSpan = { it.copy(fontFamily = storedFont) }
+                                    )
+                                }
+                            )
+                        }
+
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Row(
                             modifier = Modifier
@@ -650,20 +774,32 @@ fun JournalEditorScreen(
                     )
 
                     BasicTextField(
-                        value = content,
-                        onValueChange = { content = it },
+                        value = contentValue,
+                        onValueChange = { newValue ->
+                            val textChanged = newValue.text != contentValue.text
+                            if (textChanged) {
+                                richDoc = RichTextCodec.onTextChanged(richDoc, newValue.text, typingStyle)
+                            }
+                            contentValue = newValue
+                        },
+                        visualTransformation = remember(richDoc, onSurfaceColor) {
+                            RichTextCodec.visualTransformation(richDoc, onSurfaceColor)
+                        },
                         textStyle = TextStyle(
                             fontSize = 16.sp,
                             lineHeight = 26.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = onSurfaceColor
                         ),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 160.dp),
+                            .defaultMinSize(minHeight = 160.dp)
+                            .onFocusChanged { focusState ->
+                                isContentFocused = focusState.isFocused
+                            },
                         decorationBox = { innerTextField ->
                             Box {
-                                if (content.isEmpty()) {
+                                if (contentValue.text.isEmpty()) {
                                     Text(
                                         text = "Write your thoughts and reflections...",
                                         style = MaterialTheme.typography.bodyLarge,
@@ -763,12 +899,22 @@ fun JournalEditorScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
-                    Text(
-                        text = content.ifBlank { "No text recorded for this memory." },
-                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
-                        color = if (content.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
-                        else MaterialTheme.colorScheme.onSurface
-                    )
+                    if (richDoc.text.isBlank()) {
+                        Text(
+                            text = "No text recorded for this memory.",
+                            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        val rendered = remember(richDoc, onSurfaceColor) {
+                            RichTextCodec.toAnnotatedString(richDoc, onSurfaceColor)
+                        }
+                        Text(
+                            text = rendered,
+                            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
+                            color = onSurfaceColor
+                        )
+                    }
                 }
             }
 

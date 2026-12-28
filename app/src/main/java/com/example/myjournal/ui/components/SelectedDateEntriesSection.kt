@@ -151,7 +151,7 @@ fun CalendarEntryCard(
             }
 
             Text(
-                text = entry.content,
+                text = com.example.myjournal.ui.util.RichTextCodec.toPlainText(entry.content),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2

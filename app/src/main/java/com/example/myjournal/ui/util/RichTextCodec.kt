@@ -1,0 +1,448 @@
+package com.example.myjournal.ui.util
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
+
+enum class HeaderLevel(val label: String, val fontSizeSp: Float?, val weight: FontWeight?) {
+    NONE("Normal", null, null),
+    H1("H1", 24f, FontWeight.Bold),
+    H2("H2", 20f, FontWeight.SemiBold),
+    H3("H3", 18f, FontWeight.Medium)
+}
+
+enum class EditorFontFamily(val label: String) {
+    DEFAULT("Default"),
+    SERIF("Serif"),
+    SANS_SERIF("Sans"),
+    MONOSPACE("Mono"),
+    CURSIVE("Cursive");
+
+    fun toComposeFontFamily(): FontFamily = when (this) {
+        DEFAULT -> FontFamily.Default
+        SERIF -> FontFamily.Serif
+        SANS_SERIF -> FontFamily.SansSerif
+        MONOSPACE -> FontFamily.Monospace
+        CURSIVE -> FontFamily.Cursive
+    }
+}
+
+/**
+ * Styling applied to a half-open range [start, end) inside [RichTextDocument.text].
+ */
+data class RichSpan(
+    val start: Int,
+    val end: Int,
+    val bold: Boolean = false,
+    val underline: Boolean = false,
+    val highlightColor: Long? = null,
+    val textColor: Long? = null,
+    val fontFamily: EditorFontFamily? = null,
+    val headerLevel: HeaderLevel = HeaderLevel.NONE
+) {
+    val hasAnyStyle: Boolean
+        get() = bold || underline || highlightColor != null || textColor != null ||
+            fontFamily != null || headerLevel != HeaderLevel.NONE
+}
+
+/**
+ * Represents the active typing style at the cursor when no text is selected.
+ */
+data class ActiveTypingStyle(
+    val bold: Boolean = false,
+    val underline: Boolean = false,
+    val highlightColor: Long? = null,
+    val textColor: Long? = null,
+    val fontFamily: EditorFontFamily? = null,
+    val headerLevel: HeaderLevel = HeaderLevel.NONE
+) {
+    val hasAnyStyle: Boolean
+        get() = bold || underline || highlightColor != null || textColor != null ||
+            fontFamily != null || headerLevel != HeaderLevel.NONE
+}
+
+data class RichTextDocument(
+    val text: String = "",
+    val spans: List<RichSpan> = emptyList()
+)
+
+object RichTextCodec {
+    private const val PREFIX = "mjrich:v1:"
+
+    const val BULLET_PREFIX = "• "
+    const val CHECK_UNCHECKED_PREFIX = "☐ "
+    const val CHECK_CHECKED_PREFIX = "☑ "
+
+    val highlightPalette: List<Pair<String, Long>> = listOf(
+        "Yellow" to 0xFFFFF176,
+        "Mint" to 0xFFB9F6CA,
+        "Sky" to 0xFF81D4FA,
+        "Pink" to 0xFFF8BBD0,
+        "Lavender" to 0xFFD1C4E9,
+        "Peach" to 0xFFFFCCBC
+    )
+
+    val textColorPalette: List<Pair<String, Long>> = listOf(
+        "Red" to 0xFFD64550,
+        "Orange" to 0xFFD9822B,
+        "Green" to 0xFF2E9E6B,
+        "Blue" to 0xFF3F6EB4,
+        "Purple" to 0xFF7B5EA7,
+        "Slate" to 0xFF546E7A
+    )
+
+    /**
+     * Serializes a [RichTextDocument] for persistence inside the existing String content field.
+     * Plain documents without spans are stored as raw text for full backwards compatibility.
+     */
+    fun encode(doc: RichTextDocument): String {
+        val cleanSpans = normalizeSpans(doc.spans, doc.text.length)
+        if (cleanSpans.isEmpty()) return doc.text
+
+        val root = JSONObject()
+        root.put("text", doc.text)
+        val arr = JSONArray()
+        cleanSpans.forEach { span ->
+            val obj = JSONObject()
+            obj.put("s", span.start)
+            obj.put("e", span.end)
+            if (span.bold) obj.put("b", true)
+            if (span.underline) obj.put("u", true)
+            span.highlightColor?.let { obj.put("bg", it) }
+            span.textColor?.let { obj.put("fg", it) }
+            span.fontFamily?.let { obj.put("f", it.name) }
+            if (span.headerLevel != HeaderLevel.NONE) obj.put("h", span.headerLevel.name)
+            arr.put(obj)
+        }
+        root.put("spans", arr)
+        return "$PREFIX$root"
+    }
+
+    /**
+     * Decodes either a rich-text encoded string or legacy plain text.
+     */
+    fun decode(raw: String): RichTextDocument {
+        if (!raw.startsWith(PREFIX)) {
+            return RichTextDocument(text = raw, spans = emptyList())
+        }
+        return try {
+            val json = JSONObject(raw.removePrefix(PREFIX))
+            val text = json.optString("text", "")
+            val arr = json.optJSONArray("spans") ?: JSONArray()
+            val spans = mutableListOf<RichSpan>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val fontName = obj.optString("f", "")
+                val font = EditorFontFamily.entries.firstOrNull { it.name == fontName }
+                val headerName = obj.optString("h", "")
+                val header = HeaderLevel.entries.firstOrNull { it.name == headerName } ?: HeaderLevel.NONE
+                val bg = if (obj.has("bg")) obj.getLong("bg") else null
+                val fg = if (obj.has("fg")) obj.getLong("fg") else null
+                spans.add(
+                    RichSpan(
+                        start = obj.optInt("s", 0),
+                        end = obj.optInt("e", 0),
+                        bold = obj.optBoolean("b", false),
+                        underline = obj.optBoolean("u", false),
+                        highlightColor = bg,
+                        textColor = fg,
+                        fontFamily = font,
+                        headerLevel = header
+                    )
+                )
+            }
+            RichTextDocument(text = text, spans = normalizeSpans(spans, text.length))
+        } catch (_: Exception) {
+            RichTextDocument(text = raw, spans = emptyList())
+        }
+    }
+
+    /**
+     * Returns plain text without rich-text envelope metadata (for previews, search, and .txt export).
+     */
+    fun toPlainText(raw: String): String = decode(raw).text
+
+    fun toAnnotatedString(doc: RichTextDocument, defaultColor: Color): AnnotatedString {
+        return buildAnnotatedString {
+            append(doc.text)
+            doc.spans.forEach { span ->
+                val start = span.start.coerceIn(0, doc.text.length)
+                val end = span.end.coerceIn(0, doc.text.length)
+                if (end <= start) return@forEach
+
+                val header = span.headerLevel
+                val style = SpanStyle(
+                    fontWeight = when {
+                        span.bold -> FontWeight.Bold
+                        header.weight != null -> header.weight
+                        else -> null
+                    },
+                    textDecoration = if (span.underline) TextDecoration.Underline else null,
+                    background = span.highlightColor?.let { Color(it.toInt()) } ?: Color.Unspecified,
+                    color = span.textColor?.let { Color(it.toInt()) } ?: Color.Unspecified,
+                    fontFamily = span.fontFamily?.toComposeFontFamily(),
+                    fontSize = header.fontSizeSp?.sp ?: androidx.compose.ui.unit.TextUnit.Unspecified
+                )
+                addStyle(style, start, end)
+            }
+        }
+    }
+
+    fun visualTransformation(doc: RichTextDocument, defaultColor: Color): VisualTransformation {
+        return VisualTransformation {
+            TransformedText(
+                text = toAnnotatedString(doc, defaultColor),
+                offsetMapping = OffsetMapping.Identity
+            )
+        }
+    }
+
+    /**
+     * Adjusts existing spans when [oldText] changes to [newText], and applies [typingStyle]
+     * to newly inserted characters.
+     */
+    fun onTextChanged(
+        oldDoc: RichTextDocument,
+        newText: String,
+        typingStyle: ActiveTypingStyle
+    ): RichTextDocument {
+        val oldText = oldDoc.text
+        if (oldText == newText) return oldDoc
+
+        val minLen = minOf(oldText.length, newText.length)
+        var prefix = 0
+        while (prefix < minLen && oldText[prefix] == newText[prefix]) {
+            prefix++
+        }
+
+        var suffix = 0
+        while (
+            suffix < (minLen - prefix) &&
+            oldText[oldText.length - 1 - suffix] == newText[newText.length - 1 - suffix]
+        ) {
+            suffix++
+        }
+
+        val oldChangedEnd = oldText.length - suffix
+        val newChangedEnd = newText.length - suffix
+        val delta = newText.length - oldText.length
+
+        val adjusted = oldDoc.spans.mapNotNull { span ->
+            val newStart: Int
+            val newEnd: Int
+            when {
+                span.end <= prefix -> {
+                    newStart = span.start
+                    newEnd = span.end
+                }
+                span.start >= oldChangedEnd -> {
+                    newStart = span.start + delta
+                    newEnd = span.end + delta
+                }
+                else -> {
+                    newStart = minOf(span.start, prefix)
+                    newEnd = if (span.end >= oldChangedEnd) {
+                        span.end + delta
+                    } else {
+                        newChangedEnd
+                    }
+                }
+            }
+            val s = newStart.coerceIn(0, newText.length)
+            val e = newEnd.coerceIn(0, newText.length)
+            if (e > s && span.hasAnyStyle) span.copy(start = s, end = e) else null
+        }.toMutableList()
+
+        if (delta > 0 && newChangedEnd > prefix && typingStyle.hasAnyStyle) {
+            adjusted.add(
+                RichSpan(
+                    start = prefix,
+                    end = newChangedEnd,
+                    bold = typingStyle.bold,
+                    underline = typingStyle.underline,
+                    highlightColor = typingStyle.highlightColor,
+                    textColor = typingStyle.textColor,
+                    fontFamily = typingStyle.fontFamily,
+                    headerLevel = typingStyle.headerLevel
+                )
+            )
+        }
+
+        return RichTextDocument(text = newText, spans = normalizeSpans(adjusted, newText.length))
+    }
+
+    /**
+     * Reads the effective style at [selection] so toolbar buttons reflect active formatting.
+     */
+    fun styleAtSelection(
+        doc: RichTextDocument,
+        selection: TextRange,
+        fallback: ActiveTypingStyle
+    ): ActiveTypingStyle {
+        if (doc.spans.isEmpty()) return fallback
+        val start = minOf(selection.start, selection.end)
+        val end = maxOf(selection.start, selection.end)
+        val probe = if (start < end) {
+            doc.spans.filter { it.start <= start && it.end >= end }
+                .ifEmpty { doc.spans.filter { it.start < end && it.end > start } }
+        } else {
+            val cursor = (start - 1).coerceAtLeast(0)
+            doc.spans.filter { start in it.start..it.end && (cursor in it.start until it.end || it.start == start) }
+        }
+        if (probe.isEmpty()) return fallback
+
+        return ActiveTypingStyle(
+            bold = probe.any { it.bold } || fallback.bold,
+            underline = probe.any { it.underline } || fallback.underline,
+            highlightColor = probe.lastOrNull { it.highlightColor != null }?.highlightColor ?: fallback.highlightColor,
+            textColor = probe.lastOrNull { it.textColor != null }?.textColor ?: fallback.textColor,
+            fontFamily = probe.lastOrNull { it.fontFamily != null }?.fontFamily ?: fallback.fontFamily,
+            headerLevel = probe.lastOrNull { it.headerLevel != HeaderLevel.NONE }?.headerLevel ?: fallback.headerLevel
+        )
+    }
+
+    fun applySpanStyle(
+        doc: RichTextDocument,
+        start: Int,
+        end: Int,
+        transform: (RichSpan) -> RichSpan
+    ): RichTextDocument {
+        val s = start.coerceIn(0, doc.text.length)
+        val e = end.coerceIn(0, doc.text.length)
+        if (e <= s) return doc
+
+        val result = mutableListOf<RichSpan>()
+        var covered = false
+
+        doc.spans.forEach { span ->
+            if (span.end <= s || span.start >= e) {
+                result.add(span)
+            } else {
+                if (span.start < s) {
+                    result.add(span.copy(end = s))
+                }
+                val midStart = maxOf(span.start, s)
+                val midEnd = minOf(span.end, e)
+                if (midEnd > midStart) {
+                    val updated = transform(span.copy(start = midStart, end = midEnd))
+                    if (updated.hasAnyStyle) result.add(updated)
+                    covered = true
+                }
+                if (span.end > e) {
+                    result.add(span.copy(start = e))
+                }
+            }
+        }
+
+        // Apply to any gaps not already covered by an existing span
+        if (!covered) {
+            val fresh = transform(RichSpan(start = s, end = e))
+            if (fresh.hasAnyStyle) result.add(fresh)
+        } else {
+            val uncovered = findUncoveredSegments(doc.spans, s, e)
+            uncovered.forEach { (segStart, segEnd) ->
+                val fresh = transform(RichSpan(start = segStart, end = segEnd))
+                if (fresh.hasAnyStyle) result.add(fresh)
+            }
+        }
+
+        return doc.copy(spans = normalizeSpans(result, doc.text.length))
+    }
+
+    fun lineBoundsForSelection(text: String, selection: TextRange): Pair<Int, Int> {
+        val selStart = minOf(selection.start, selection.end).coerceIn(0, text.length)
+        val selEnd = maxOf(selection.start, selection.end).coerceIn(0, text.length)
+        val lineStart = text.lastIndexOf('\n', (selStart - 1).coerceAtLeast(0))
+            .let { if (selStart == 0 || it == -1) 0 else it + 1 }
+        val lineEnd = text.indexOf('\n', selEnd).let { if (it == -1) text.length else it }
+        return lineStart to lineEnd
+    }
+
+    /**
+     * Toggles a line prefix (bullet or checklist) on every line covered by [value.selection],
+     * keeping both spans and cursor/selection accurately aligned.
+     */
+    fun toggleLinePrefix(
+        value: TextFieldValue,
+        doc: RichTextDocument,
+        prefixToToggle: String,
+        otherPrefixes: List<String> = emptyList()
+    ): Pair<TextFieldValue, RichTextDocument> {
+        val text = value.text
+        val (blockStart, blockEnd) = lineBoundsForSelection(text, value.selection)
+        val blockText = text.substring(blockStart, blockEnd)
+        val lines = blockText.split('\n')
+
+        val allHavePrefix = lines.all { it.startsWith(prefixToToggle) }
+        val transformedLines = lines.map { line ->
+            if (allHavePrefix) {
+                line.removePrefix(prefixToToggle)
+            } else {
+                val stripped = otherPrefixes.firstOrNull { line.startsWith(it) }?.let {
+                    line.removePrefix(it)
+                } ?: line
+                if (stripped.startsWith(prefixToToggle)) stripped else "$prefixToToggle$stripped"
+            }
+        }
+
+        val newBlock = transformedLines.joinToString("\n")
+        val newText = text.replaceRange(blockStart, blockEnd, newBlock)
+        val updatedDoc = onTextChanged(doc, newText, ActiveTypingStyle())
+
+        val delta = newBlock.length - blockText.length
+        val newSelStart = (value.selection.start + if (value.selection.start >= blockStart) delta else 0)
+            .coerceIn(0, newText.length)
+        val newSelEnd = (value.selection.end + if (value.selection.end >= blockStart) delta else 0)
+            .coerceIn(0, newText.length)
+
+        return value.copy(
+            text = newText,
+            selection = TextRange(newSelStart, newSelEnd)
+        ) to updatedDoc
+    }
+
+    private fun findUncoveredSegments(
+        spans: List<RichSpan>,
+        start: Int,
+        end: Int
+    ): List<Pair<Int, Int>> {
+        val overlapping = spans
+            .filter { it.end > start && it.start < end }
+            .sortedBy { it.start }
+        val gaps = mutableListOf<Pair<Int, Int>>()
+        var cursor = start
+        for (span in overlapping) {
+            if (span.start > cursor) {
+                gaps.add(cursor to minOf(span.start, end))
+            }
+            cursor = maxOf(cursor, span.end)
+            if (cursor >= end) break
+        }
+        if (cursor < end) {
+            gaps.add(cursor to end)
+        }
+        return gaps
+    }
+
+    private fun normalizeSpans(spans: List<RichSpan>, maxLen: Int): List<RichSpan> {
+        return spans
+            .mapNotNull { span ->
+                val s = span.start.coerceIn(0, maxLen)
+                val e = span.end.coerceIn(0, maxLen)
+                if (e > s && span.hasAnyStyle) span.copy(start = s, end = e) else null
+            }
+            .sortedWith(compareBy({ it.start }, { it.end }))
+    }
+}
