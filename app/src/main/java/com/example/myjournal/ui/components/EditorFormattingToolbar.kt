@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.CheckBox
-import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.FormatColorText
@@ -68,8 +67,6 @@ fun EditorFormattingToolbar(
     onSelectHeader: (HeaderLevel) -> Unit,
     onToggleBulletList: () -> Unit,
     onToggleChecklist: () -> Unit,
-    onToggleCheckboxChecked: () -> Unit = {},
-    isCurrentLineChecklist: Boolean = false,
     onSelectFontFamily: (EditorFontFamily) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -289,17 +286,9 @@ fun EditorFormattingToolbar(
                 ToolbarIconButton(
                     icon = Icons.Default.CheckBox,
                     contentDescription = "Checklist",
-                    selected = isCurrentLineChecklist,
+                    selected = false,
                     onClick = onToggleChecklist
                 )
-                if (isCurrentLineChecklist) {
-                    ToolbarIconButton(
-                        icon = Icons.Default.CheckBoxOutlineBlank,
-                        contentDescription = "Check or uncheck item",
-                        selected = false,
-                        onClick = onToggleCheckboxChecked
-                    )
-                }
 
                 ToolbarDivider()
 

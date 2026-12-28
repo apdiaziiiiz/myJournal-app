@@ -433,11 +433,6 @@ fun JournalEditorScreen(
         richDoc.text.split("\\s+".toRegex()).count { it.isNotBlank() }
     }
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    val isCurrentLineChecklist = remember(contentValue.text, contentValue.selection) {
-        val (lineStart, lineEnd) = RichTextCodec.lineBoundsForSelection(contentValue.text, contentValue.selection)
-        val lineSlice = contentValue.text.substring(lineStart, lineEnd)
-        lineSlice.split('\n').any { RichTextCodec.isChecklistLine(it) }
-    }
 
     fun applyFormattingToSelection(
         updateTyping: (ActiveTypingStyle) -> ActiveTypingStyle,
@@ -649,15 +644,6 @@ fun JournalEditorScreen(
                                     contentValue = updatedValue
                                     richDoc = updatedDoc
                                 },
-                                isCurrentLineChecklist = isCurrentLineChecklist,
-                                onToggleCheckboxChecked = {
-                                    val (updatedValue, updatedDoc) = RichTextCodec.toggleCheckboxAtSelection(
-                                        value = contentValue,
-                                        doc = richDoc
-                                    )
-                                    contentValue = updatedValue
-                                    richDoc = updatedDoc
-                                },
                                 onSelectFontFamily = { font ->
                                     val storedFont = if (font == EditorFontFamily.DEFAULT) null else font
                                     applyFormattingToSelection(
@@ -811,8 +797,34 @@ fun JournalEditorScreen(
                             val textChanged = newValue.text != contentValue.text
                             if (textChanged) {
                                 richDoc = RichTextCodec.onTextChanged(richDoc, newValue.text, typingStyle)
+                                contentValue = newValue
+                            } else if (
+                                newValue.selection.collapsed &&
+                                newValue.selection != contentValue.selection
+                            ) {
+                                // Toggle checkbox directly when tapping the box glyph ("☐" / "☑") in the text
+                                val cursor = newValue.selection.start
+                                val (lineStart, lineEnd) = RichTextCodec.lineBoundsForSelection(
+                                    newValue.text,
+                                    newValue.selection
+                                )
+                                val lineText = newValue.text.substring(lineStart, lineEnd)
+                                val tappedBox = RichTextCodec.isChecklistLine(lineText) &&
+                                    (cursor == lineStart || cursor == lineStart + 1)
+                                if (tappedBox) {
+                                    val (toggledValue, toggledDoc) = RichTextCodec.toggleCheckboxAtSelection(
+                                        value = newValue,
+                                        doc = richDoc
+                                    )
+                                    val afterBox = (lineStart + 2).coerceAtMost(toggledValue.text.length)
+                                    richDoc = toggledDoc
+                                    contentValue = toggledValue.copy(selection = TextRange(afterBox))
+                                } else {
+                                    contentValue = newValue
+                                }
+                            } else {
+                                contentValue = newValue
                             }
-                            contentValue = newValue
                         },
                         visualTransformation = remember(richDoc, onSurfaceColor) {
                             RichTextCodec.visualTransformation(richDoc, onSurfaceColor)
