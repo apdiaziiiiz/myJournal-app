@@ -176,12 +176,34 @@ fun EditorFormattingToolbar(
                             }
                             ToolbarPanel.FONTS -> {
                                 val currentFont = activeStyle.fontFamily ?: EditorFontFamily.DEFAULT
-                                EditorFontFamily.entries.forEach { font ->
-                                    ToolbarPill(
-                                        label = font.label,
-                                        selected = currentFont == font,
-                                        fontFamily = font.toComposeFontFamily(),
-                                        onClick = { onSelectFontFamily(font) }
+                                val fontPages = remember { EditorFontFamily.entries.chunked(4) }
+                                val pagerState = rememberPagerState(pageCount = { fontPages.size })
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    HorizontalPager(
+                                        state = pagerState,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { page ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceEvenly,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            fontPages[page].forEach { font ->
+                                                ToolbarPill(
+                                                    label = font.label,
+                                                    selected = currentFont == font,
+                                                    fontFamily = font.toComposeFontFamily(),
+                                                    onClick = { onSelectFontFamily(font) }
+                                                )
+                                            }
+                                        }
+                                    }
+                                    PagerDots(
+                                        pageCount = fontPages.size,
+                                        currentPage = pagerState.currentPage
                                     )
                                 }
                             }
