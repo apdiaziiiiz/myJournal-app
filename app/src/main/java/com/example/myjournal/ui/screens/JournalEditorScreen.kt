@@ -3,6 +3,7 @@ package com.example.myjournal.ui.screens
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.net.Uri
@@ -172,6 +173,27 @@ fun JournalEditorScreen(
     var previewImagePath by remember { mutableStateOf<String?>(null) }
     var playingAudioUri by remember { mutableStateOf<String?>(null) }
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var audioPositionMs by remember { mutableIntStateOf(0) }
+    var audioDurationMs by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(playingAudioUri, mediaPlayer) {
+        val player = mediaPlayer
+        if (playingAudioUri != null && player != null) {
+            while (playingAudioUri != null && mediaPlayer === player) {
+                try {
+                    if (player.isPlaying) {
+                        audioPositionMs = player.currentPosition.coerceAtLeast(0)
+                        if (player.duration > 0) {
+                            audioDurationMs = player.duration
+                        }
+                    }
+                } catch (_: Exception) {
+                    break
+                }
+                delay(100)
+            }
+        }
+    }
 
     LaunchedEffect(isRecordingAudio) {
         if (isRecordingAudio) {
@@ -381,6 +403,8 @@ fun JournalEditorScreen(
             }
             mediaPlayer = null
             playingAudioUri = null
+            audioPositionMs = 0
+            audioDurationMs = 0
             return
         }
         try {
@@ -396,6 +420,7 @@ fun JournalEditorScreen(
                 start()
                 setOnCompletionListener {
                     playingAudioUri = null
+                    audioPositionMs = 0
                     try {
                         release()
                     } catch (_: Exception) {
@@ -403,11 +428,15 @@ fun JournalEditorScreen(
                     mediaPlayer = null
                 }
             }
+            audioDurationMs = player.duration.coerceAtLeast(0)
+            audioPositionMs = 0
             mediaPlayer = player
             playingAudioUri = path
         } catch (_: Exception) {
             Toast.makeText(context, "Unable to play audio clip", Toast.LENGTH_SHORT).show()
             playingAudioUri = null
+            audioPositionMs = 0
+            audioDurationMs = 0
         }
     }
 
@@ -1078,9 +1107,12 @@ fun JournalEditorScreen(
                     }
 
                     audioMedia.forEach { item ->
+                        val isThisPlaying = playingAudioUri == item.uri
                         AudioMediaCard(
                             media = item,
-                            isPlaying = playingAudioUri == item.uri,
+                            isPlaying = isThisPlaying,
+                            positionMs = if (isThisPlaying) audioPositionMs else 0,
+                            durationMs = if (isThisPlaying) audioDurationMs else 0,
                             isEditing = isEditing,
                             onPlayPause = { toggleAudioPlayback(item.uri) },
                             onRemove = {
@@ -1449,13 +1481,48 @@ private fun VisualMediaCard(
 private fun AudioMediaCard(
     media: MediaAttachment,
     isPlaying: Boolean,
+    positionMs: Int,
+    durationMs: Int,
     isEditing: Boolean,
     onPlayPause: () -> Unit,
     onRemove: () -> Unit
 ) {
-    val fileName = remember(media.uri) {
-        media.uri.substringAfterLast('/').substringAfterLast('%').ifBlank { "Voice note" }
+    val context = LocalContext.current
+    val staticDurationMs = remember(media.uri) {
+        val retriever = MediaMetadataRetriever()
+        try {
+            val file = File(media.uri)
+            if (file.exists()) {
+                retriever.setDataSource(file.absolutePath)
+            } else {
+                retriever.setDataSource(context, Uri.parse(media.uri))
+            }
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toIntOrNull() ?: 0
+        } catch (_: Exception) {
+            0
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
     }
+
+    val totalMs = if (durationMs > 0) durationMs else staticDurationMs
+    val currentMs = if (isPlaying) positionMs.coerceIn(0, totalMs.coerceAtLeast(1)) else 0
+    val remainingMs = (totalMs - currentMs).coerceAtLeast(0)
+    val progress = if (isPlaying && totalMs > 0) {
+        (currentMs.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val remainingSec = (remainingMs + 500) / 1000
+    val timeText = String.format(
+        Locale.getDefault(),
+        "%02d:%02d",
+        remainingSec / 60,
+        remainingSec % 60
+    )
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1491,15 +1558,26 @@ private fun AudioMediaCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = fileName,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Voice note",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = timeText,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 LinearProgressIndicator(
-                    progress = { if (isPlaying) 0.55f else 0.15f },
+                    progress = { progress },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp)
