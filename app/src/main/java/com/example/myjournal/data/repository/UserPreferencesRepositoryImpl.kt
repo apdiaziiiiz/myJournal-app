@@ -2,6 +2,7 @@ package com.example.myjournal.data.repository
 
 import android.content.Context
 import com.example.myjournal.domain.model.AppThemeMode
+import com.example.myjournal.domain.model.LockBehavior
 import com.example.myjournal.domain.model.UserProfile
 import com.example.myjournal.domain.repository.UserPreferencesRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -24,6 +25,10 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         val themeMode = AppThemeMode.entries.firstOrNull { it.name == savedTheme }
             ?: AppThemeMode.SYSTEM
 
+        val savedLockBehavior = prefs.getString(KEY_LOCK_BEHAVIOR, LockBehavior.WHEN_APP_CLOSES.name)
+        val lockBehavior = LockBehavior.entries.firstOrNull { it.name == savedLockBehavior }
+            ?: LockBehavior.WHEN_APP_CLOSES
+
         return UserProfile(
             username = prefs.getString(KEY_USERNAME, "") ?: "",
             profilePictureUri = prefs.getString(KEY_PROFILE_PIC_URI, null),
@@ -31,6 +36,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
             pinCode = prefs.getString(KEY_PIN_CODE, "") ?: "",
             pinLength = prefs.getInt(KEY_PIN_LENGTH, 4),
             isBiometricEnabled = prefs.getBoolean(KEY_BIOMETRIC_ENABLED, false),
+            lockBehavior = lockBehavior,
             autoLockTimeoutMinutes = prefs.getInt(KEY_AUTO_LOCK_MINUTES, 5),
             themeMode = themeMode,
             isSetupCompleted = prefs.getBoolean(KEY_SETUP_COMPLETED, false)
@@ -51,6 +57,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
             putString(KEY_PIN_CODE, updated.pinCode)
             putInt(KEY_PIN_LENGTH, updated.pinLength)
             putBoolean(KEY_BIOMETRIC_ENABLED, updated.isBiometricEnabled)
+            putString(KEY_LOCK_BEHAVIOR, updated.lockBehavior.name)
             putInt(KEY_AUTO_LOCK_MINUTES, updated.autoLockTimeoutMinutes)
             putString(KEY_THEME_MODE, updated.themeMode.name)
             putBoolean(KEY_SETUP_COMPLETED, updated.isSetupCompleted)
@@ -78,6 +85,10 @@ class UserPreferencesRepositoryImpl @Inject constructor(
 
     override suspend fun setBiometricEnabled(enabled: Boolean) {
         updateAndSave { it.copy(isBiometricEnabled = enabled) }
+    }
+
+    override suspend fun setLockBehavior(behavior: LockBehavior) {
+        updateAndSave { it.copy(lockBehavior = behavior) }
     }
 
     override suspend fun setAutoLockTimeout(minutes: Int) {
@@ -108,6 +119,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         const val KEY_PIN_CODE = "pin_code"
         const val KEY_PIN_LENGTH = "pin_length"
         const val KEY_BIOMETRIC_ENABLED = "is_biometric_enabled"
+        const val KEY_LOCK_BEHAVIOR = "lock_behavior"
         const val KEY_AUTO_LOCK_MINUTES = "auto_lock_timeout_minutes"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_SETUP_COMPLETED = "is_setup_completed"

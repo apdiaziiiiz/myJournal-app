@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myjournal.domain.model.AppThemeMode
 import com.example.myjournal.domain.model.JournalEntry
+import com.example.myjournal.domain.model.LockBehavior
 import com.example.myjournal.domain.model.MediaAttachment
 import com.example.myjournal.domain.model.MediaType
 import com.example.myjournal.domain.model.Mood
@@ -80,6 +81,12 @@ class SettingsViewModel @Inject constructor(
     fun setBiometric(enabled: Boolean) {
         viewModelScope.launch {
             updateSecuritySettingsUseCase.setBiometric(enabled)
+        }
+    }
+
+    fun setLockBehavior(behavior: LockBehavior) {
+        viewModelScope.launch {
+            updateSecuritySettingsUseCase.setLockBehavior(behavior)
         }
     }
 

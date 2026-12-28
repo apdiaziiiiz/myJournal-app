@@ -2,6 +2,7 @@ package com.example.myjournal.domain.usecase
 
 import com.example.myjournal.domain.model.AppThemeMode
 import com.example.myjournal.domain.model.JournalEntry
+import com.example.myjournal.domain.model.LockBehavior
 import com.example.myjournal.domain.repository.JournalRepository
 import com.example.myjournal.domain.repository.UserPreferencesRepository
 import javax.inject.Inject
@@ -19,6 +20,7 @@ class UpdateSecuritySettingsUseCase @Inject constructor(
     suspend fun setLocked(locked: Boolean) = preferencesRepository.setJournalLocked(locked)
     suspend fun updatePin(pin: String) = preferencesRepository.updatePin(pin)
     suspend fun setBiometric(enabled: Boolean) = preferencesRepository.setBiometricEnabled(enabled)
+    suspend fun setLockBehavior(behavior: LockBehavior) = preferencesRepository.setLockBehavior(behavior)
     suspend fun setAutoLock(minutes: Int) = preferencesRepository.setAutoLockTimeout(minutes)
 }
 

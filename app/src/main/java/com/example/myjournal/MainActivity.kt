@@ -13,6 +13,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
 import com.example.myjournal.domain.model.AppThemeMode
+import com.example.myjournal.security.AppLockSessionManager
 import com.example.myjournal.ui.components.BottomNavigationBar
 import com.example.myjournal.ui.navigation.Screen
 import com.example.myjournal.ui.screens.*
@@ -22,26 +23,30 @@ import com.example.myjournal.ui.screens.insights.InsightsScreen
 import com.example.myjournal.ui.screens.insights.InsightsViewModel
 import com.example.myjournal.ui.theme.MyJournalTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var appLockSessionManager: AppLockSessionManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             val homeViewModel: HomeViewModel = hiltViewModel()
             val homeUiState by homeViewModel.uiState.collectAsState()
             val profile = homeUiState.userProfile
+            val isUnlocked by appLockSessionManager.isUnlocked.collectAsState()
 
             MyJournalTheme(themeMode = profile.themeMode) {
-                var isUnlocked by remember { mutableStateOf(false) }
-
                 when {
                     !profile.isSetupCompleted -> {
                         val setupViewModel: FirstLaunchSetupViewModel = hiltViewModel()
                         FirstLaunchSetupScreen(
                             onCompleteSetup = { username, pin, pinLength, profilePictureUri ->
                                 setupViewModel.completeSetup(username, pin, pinLength, profilePictureUri) {
-                                    isUnlocked = true
+                                    appLockSessionManager.unlock()
                                 }
                             }
                         )
@@ -51,7 +56,7 @@ class MainActivity : ComponentActivity() {
                             correctPin = profile.pinCode,
                             pinLength = profile.pinLength,
                             onUnlockSuccess = {
-                                isUnlocked = true
+                                appLockSessionManager.unlock()
                             }
                         )
                     }
@@ -192,6 +197,7 @@ class MainActivity : ComponentActivity() {
                                         userProfile = settingsUiState.userProfile,
                                         onToggleLock = { locked -> settingsViewModel.setJournalLocked(locked) },
                                         onToggleBiometric = { enabled -> settingsViewModel.setBiometric(enabled) },
+                                        onSelectLockBehavior = { behavior -> settingsViewModel.setLockBehavior(behavior) },
                                         onBack = { navController.popBackStack() }
                                     )
                                 }
@@ -252,6 +258,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing && !isChangingConfigurations) {
+            appLockSessionManager.onAppExplicitlyClosed()
         }
     }
 }

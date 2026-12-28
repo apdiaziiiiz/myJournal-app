@@ -1,6 +1,7 @@
 package com.example.myjournal.domain.repository
 
 import com.example.myjournal.domain.model.AppThemeMode
+import com.example.myjournal.domain.model.LockBehavior
 import com.example.myjournal.domain.model.UserProfile
 import kotlinx.coroutines.flow.Flow
 
@@ -11,6 +12,7 @@ interface UserPreferencesRepository {
     suspend fun setJournalLocked(locked: Boolean)
     suspend fun updatePin(pin: String)
     suspend fun setBiometricEnabled(enabled: Boolean)
+    suspend fun setLockBehavior(behavior: LockBehavior)
     suspend fun setAutoLockTimeout(minutes: Int)
     suspend fun setThemeMode(themeMode: AppThemeMode)
     suspend fun completeSetup(username: String, pin: String, pinLength: Int)
