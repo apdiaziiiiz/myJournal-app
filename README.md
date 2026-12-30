@@ -63,8 +63,8 @@ Everything is stored locally on your device. No account or internet connection i
   </a>
 </p>
 
-- 📦 **[Download the Latest Release](https://github.com/apdiaziiiiz/myJournal-app/releases/latest)**
-- 📚 **[Browse All Releases](https://github.com/apdiaziiiiz/myJournal-app/releases)**
+- 📦 [**Download the Latest Release**](https://github.com/apdiaziiiiz/myJournal-app/releases/latest)
+- 📚 [**Browse All Releases**](https://github.com/apdiaziiiiz/myJournal-app/releases)
 
 ### Install the Application
 
@@ -76,24 +76,50 @@ Everything is stored locally on your device. No account or internet connection i
 6. Install and open MyJournal.
 7. Complete your profile and PIN setup.
 
-
 ## ✨ Features
 
 ### 🔐 Privacy and Setup
+
 - First-launch setup with personal name, optional profile photo, and 4-digit or 6-digit PIN.
 - Dedicated PIN unlock screen with circular keypad and dot indicators.
 - Persistent local app preferences.
 - Journal lock and biometric unlock preferences.
 - Personal profile management.
 
+### 🛡️ Automatic Lock Behavior
+
+Choose when MyJournal should automatically lock:
+
+- **Immediately:** Lock the app when you leave it or switch to another application.
+- **When App Closes:** Keep the app unlocked when temporarily switching between applications.
+- **This Session:** Keep the app unlocked during the current session.
+- Save your preferred lock behavior.
+- Require PIN or biometric authentication when the configured lock condition is reached.
+
 ### 📝 Personal Journaling (Memories)
+
 - Create, view, edit, favorite, and delete memories.
 - Separate **View** and **Edit** modes.
 - Live word count and timestamps.
 - 8 colorful moods to describe how you feel.
 - Write and organize personal memories in one place.
 
+### ✍️ Rich-Text Editor
+
+- Custom formatting toolbar displayed directly above the Android keyboard.
+- **Bold:** Emphasize important text.
+- **Underline:** Underline selected text.
+- **Highlight:** Highlight important words and sentences.
+- **Bulleted Lists:** Organize thoughts using bullet points.
+- **Checklists:** Create and manage checklist items.
+- **Headers:** Organize writing with different heading styles.
+- **Text Colors:** Customize text colors.
+- **Font Types:** Choose different font families.
+- Keep the formatting toolbar available while writing without replacing the Android keyboard.
+- Preserve formatted content when saving and reopening memories.
+
 ### 📎 Media Attachments
+
 - Select existing photos, videos, and audio files from your device.
 - Capture photos directly inside the app.
 - Record videos and voice notes.
@@ -104,24 +130,28 @@ Everything is stored locally on your device. No account or internet connection i
 - Store attached media in app-private storage for offline access.
 
 ### 🏠 Home
+
 - Personalized dashboard with your profile name.
 - Quick action to create a new memory.
 - Recent memories and journal summary statistics.
 - Quick lock toggle and archive shortcut.
 
 ### 📅 Calendar
+
 - Browse memories using a monthly calendar.
 - Navigate between months.
 - Easily identify dates with recorded memories.
 - Select a date to view its memories.
 
 ### 📚 History
+
 - Search memories by text.
 - Filter memories by mood or favorites.
 - Sort and manage previous memories.
 - Quickly find memories from your journal.
 
 ### 📊 Insights
+
 - Total memories and writing streaks.
 - Writing activity chart for the last 7 days.
 - Mood distribution and mood calendar.
@@ -130,8 +160,9 @@ Everything is stored locally on your device. No account or internet connection i
 - Explore your activity over time.
 
 ### 🎨 Themes and Appearance
+
 - Dedicated Themes screen accessible through Settings.
-- Choose from **7 themes**:
+- Seven original color themes:
   - Light
   - Black
   - Forest
@@ -139,15 +170,21 @@ Everything is stored locally on your device. No account or internet connection i
   - Lavender
   - Rose
   - Sand
-- Color palette previews for every theme.
+- Expanded visual theme options, including:
+  - Textured backgrounds.
+  - Nature-inspired backgrounds.
+  - Cartoon illustrations.
+  - Gradient backgrounds.
+- Color palette previews.
 - Instantly apply a selected theme.
-- Save your theme preference automatically.
-- Restore your selected theme after restarting the app.
+- Save theme preferences automatically.
+- Restore the selected theme after restarting the app.
 - Consistent appearance across the application.
 
 ### ⚙️ Settings and Data Management
+
 - **Profile:** Update your display name and profile photo.
-- **Security:** Manage journal lock and biometric preferences.
+- **Security:** Manage PIN, biometric preferences, and automatic lock behavior.
 - **Appearance:** Open the dedicated Themes screen and customize the app.
 - **Data Management:**
   - Export journal data as a JSON backup.
@@ -178,9 +215,8 @@ Everything is stored locally on your device. No account or internet connection i
   <a href="UI/pinpage.jpeg">PIN Unlock</a> &nbsp;•&nbsp;
   <a href="UI/setting.jpeg">Settings</a> &nbsp;•&nbsp;
   <a href="UI/writing-memory.jpeg">Writing Memory</a> &nbsp;•&nbsp;
-  <a href="UI/themes.jpeg">Themes</a>
+  <a href="UI/themes.jpeg">Themes Collection</a>
 </p>
-
 
 ## 🛠️ Technology Stack
 
@@ -265,8 +301,8 @@ Contributions, suggestions, and bug reports are welcome.
 
 MyJournal releases are published on GitHub.
 
-- 🚀 **[Latest Release](https://github.com/apdiaziiiiz/myJournal-app/releases/latest)** — Download the newest version.
-- 📚 **[All Releases](https://github.com/apdiaziiiiz/myJournal-app/releases)** — Browse previous versions, release notes, and APK files.
+- 🚀 [**Latest Release**](https://github.com/apdiaziiiiz/myJournal-app/releases/latest) — Download the newest version.
+- 📚 [**All Releases**](https://github.com/apdiaziiiiz/myJournal-app/releases) — Browse previous versions, release notes, and APK files.
 
 ## 📄 License
 

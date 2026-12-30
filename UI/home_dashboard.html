@@ -145,6 +145,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
     <main class="px-page-margin flex flex-col gap-section flex-1">
 
+      <!-- Daily Memories / Special Memories Switcher -->
+      <nav aria-label="Memory spaces" class="grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+        <a href="#daily-memories" aria-current="page" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary py-gutter-sm px-gutter-md font-label text-label-md shadow-sm">
+          <span class="material-symbols-outlined text-label-lg" aria-hidden="true">today</span>
+          <span data-design-text-token="label-md">Daily Memories</span>
+        </a>
+        <a href="../special-memories/SpecialMemories.html" class="inline-flex items-center justify-center gap-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface py-gutter-sm px-gutter-md font-label text-label-md transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-label-lg" aria-hidden="true">auto_stories</span>
+          <span data-design-text-token="label-md">Special Memories</span>
+        </a>
+      </nav>
+
       <!-- Today's Reflection Prompt -->
       <!-- COMPONENT: card-action -->
       <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full rounded-xl bg-light-primary-container dark:bg-dark-primary-container p-gutter-xl flex flex-col gap-gutter-md shadow-sm">

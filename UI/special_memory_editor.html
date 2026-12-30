@@ -1,0 +1,483 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Special Memory — MyJournal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'forest-green': '#245B45',
+        'sage-green': '#A9BFA9',
+        'warm-beige': '#F7F4EC',
+        'soft-cream': '#FFFDF8',
+        'muted-gold': '#D6B56D',
+        'deep-charcoal': '#26332C',
+        'dark-background': '#14251E',
+        'light-primary': '#245B45',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D2E9D1',
+        'light-on-primary-container': '#17503B',
+        'light-secondary': '#4F6351',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E0F7DF',
+        'light-on-secondary-container': '#223525',
+        'light-tertiary': '#745B1C',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEFD3',
+        'light-on-tertiary-container': '#3F2E00',
+        'light-surface': '#FFFDF8',
+        'light-surface-container-low': '#F7F4EC',
+        'light-surface-container': '#EFECE2',
+        'light-surface-container-high': '#E5E1D5',
+        'light-on-surface': '#26332C',
+        'light-on-surface-variant': '#546259',
+        'light-outline': '#6C7A72',
+        'light-outline-variant': '#DCE5DE',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'dark-primary': '#9AD3B7',
+        'dark-on-primary': '#003826',
+        'dark-primary-container': '#17503B',
+        'dark-on-primary-container': '#B5EFD2',
+        'dark-secondary': '#A9BFA9',
+        'dark-on-secondary': '#0D1F11',
+        'dark-secondary-container': '#223525',
+        'dark-on-secondary-container': '#D2E9D1',
+        'dark-tertiary': '#D6B56D',
+        'dark-on-tertiary': '#251A00',
+        'dark-tertiary-container': '#5A4304',
+        'dark-on-tertiary-container': '#FFEFD3',
+        'dark-surface': '#14251E',
+        'dark-surface-container-low': '#1A2D25',
+        'dark-surface-container': '#26332C',
+        'dark-surface-container-high': '#304038',
+        'dark-on-surface': '#EAECE8',
+        'dark-on-surface-variant': '#BBCAC0',
+        'dark-outline': '#86948B',
+        'dark-outline-variant': '#3C4A42',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-margin': '20px',
+        'section': '28px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface-container-low dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface antialiased">
+  <div class="max-w-[390px] mx-auto min-h-[884px] bg-light-surface dark:bg-dark-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Top Header -->
+    <header class="sticky top-0 z-20 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <a href="../special-memories/SpecialMemories.html" aria-label="Back to Special Memories" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+        </a>
+        <span id="story-status" class="inline-flex items-center gap-gutter-xs rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container px-gutter-sm py-gutter-xs font-label text-label-sm" data-design-text-token="label-sm">
+          Special Memory
+        </span>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs">
+        <button id="favorite-toggle" type="button" aria-pressed="true" aria-label="Toggle favorite story" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-tertiary dark:text-dark-tertiary transition-colors duration-state-change ease-state-change">
+          <span id="favorite-icon" class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+        </button>
+
+        <button id="save-story-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-lg py-gutter-sm font-label text-label-lg shadow-sm transition-colors duration-state-change ease-state-change hover:opacity-90">
+          <span data-design-text-token="label-lg">Save story</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Story Editor Main Area -->
+    <main class="px-page-margin py-gutter-xl flex flex-col gap-gutter-xl flex-1">
+
+      <!-- Optional Cover Image -->
+      <section aria-label="Story cover image" class="flex flex-col gap-gutter-sm">
+        <div id="cover-preview-card" class="relative rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAsTLVeXDR-EIXxxYWKk_uBJo5EXFsKvfKzqf4Wd1RyVpj8FFR-XUEdJqrUMWyHtDGi03XGt7a5-0XK08rt742AqWeshMdz4mc7iYtGrzO-UqsZPjRyHBKvYKvkXmJiWDktzxWQXkEqhSosUUlLVH8vlfAcESETgE1TBrCVfjffxWrNQ7qLKUpu8Veq-SiW3g76J8HZWF_6IYNCEbhqzrFDaSHIq1Z7N6f9JpZp0lJ611Z0tJjwxLoMTtXEA9-Q" alt="Story cover preview" class="w-full h-40 object-cover">
+          <div class="absolute bottom-gutter-sm right-gutter-sm flex items-center gap-gutter-xs">
+            <button type="button" id="change-cover-btn" class="inline-flex items-center gap-gutter-xs rounded-full bg-soft-cream/90 text-deep-charcoal px-gutter-md py-gutter-xs font-label text-label-sm shadow-sm">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">photo_camera</span>
+              <span data-design-text-token="label-sm">Change cover</span>
+            </button>
+            <button type="button" id="remove-cover-btn" aria-label="Remove cover image" class="w-8 h-8 rounded-full bg-deep-charcoal/80 text-soft-cream flex items-center justify-center">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="add-cover-empty" hidden type="button" class="w-full rounded-xl border border-dashed border-light-outline dark:border-dark-outline bg-light-surface-container-low dark:bg-dark-surface-container-low py-gutter-lg px-gutter-md flex items-center justify-center gap-gutter-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_photo_alternate</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Add optional cover image</span>
+        </button>
+      </section>
+
+      <!-- Story Title (Required) & Rich-Text Body (Optional) -->
+      <section class="flex flex-col gap-gutter-md" aria-label="Story title and content">
+        <input id="story-title" type="text" required value="Sundays in Grandpa&#39;s Jasmine Garden" placeholder="Story title (required)" aria-label="Story title" class="w-full bg-transparent border-0 p-0 font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant focus:ring-0">
+
+        <div id="story-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Story content" class="w-full bg-transparent border-0 p-0 font-body text-body-lg text-light-on-surface dark:text-dark-on-surface focus:outline-none leading-relaxed flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">The Stone Archway</h2>
+          <p>He always kept a small wooden stool beside the stone archway where we <strong class="font-semibold">shelled peas</strong> and listened to the afternoon radio. Even now, the scent of <mark class="bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container px-1 rounded-xs">warm jasmine after rain</mark> brings back the exact <span class="underline">sound of his laugh</span>.</p>
+          <ul class="list-disc pl-5 space-y-1 text-light-on-surface dark:text-dark-on-surface">
+            <li>Ask Aunt Maya for the old photo tin</li>
+            <li>Write down his lemon mint tea recipe</li>
+          </ul>
+          <div class="flex flex-col gap-gutter-xs pt-gutter-xs" contenteditable="false">
+            <label class="inline-flex items-center gap-gutter-sm cursor-pointer">
+              <input type="checkbox" checked class="story-check w-4 h-4 rounded-xs border-light-outline text-light-primary focus:ring-light-primary">
+              <span class="font-body text-body-md line-through text-light-on-surface-variant dark:text-dark-on-surface-variant">Scan the handwritten garden map</span>
+            </label>
+            <label class="inline-flex items-center gap-gutter-sm cursor-pointer">
+              <input type="checkbox" class="story-check w-4 h-4 rounded-xs border-light-outline text-light-primary focus:ring-light-primary">
+              <span class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Record Mom talking about those summers</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Optional Category Picker -->
+      <section class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant" aria-label="Optional category">
+        <div class="flex items-center justify-between">
+          <h2 class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Category (optional)</h2>
+          <button id="toggle-custom-cat" type="button" class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline">
+            <span class="material-symbols-outlined text-label-md" aria-hidden="true">add</span>
+            <span data-design-text-token="label-sm">Custom</span>
+          </button>
+        </div>
+        <div id="category-chips" class="flex flex-wrap gap-gutter-sm">
+          <button type="button" aria-pressed="true" class="cat-pill inline-flex items-center rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container px-gutter-md py-gutter-xs font-label text-label-md">Family</button>
+          <button type="button" aria-pressed="false" class="cat-pill inline-flex items-center rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface px-gutter-md py-gutter-xs font-label text-label-md">Friends</button>
+          <button type="button" aria-pressed="false" class="cat-pill inline-flex items-center rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface px-gutter-md py-gutter-xs font-label text-label-md">Childhood</button>
+          <button type="button" aria-pressed="false" class="cat-pill inline-flex items-center rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface px-gutter-md py-gutter-xs font-label text-label-md">Achievements</button>
+          <button type="button" aria-pressed="false" class="cat-pill inline-flex items-center rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface px-gutter-md py-gutter-xs font-label text-label-md">Travel</button>
+          <button type="button" aria-pressed="false" class="cat-pill inline-flex items-center rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface px-gutter-md py-gutter-xs font-label text-label-md">Life Lessons</button>
+          <button type="button" aria-pressed="false" class="cat-pill inline-flex items-center rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface px-gutter-md py-gutter-xs font-label text-label-md">Dreams</button>
+          <button type="button" aria-pressed="false" class="cat-pill inline-flex items-center rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface px-gutter-md py-gutter-xs font-label text-label-md">Other</button>
+        </div>
+        <div id="custom-cat-row" hidden class="flex items-center gap-gutter-sm pt-gutter-xs">
+          <input id="custom-cat-input" type="text" placeholder="New category name" class="flex-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:ring-0">
+          <button id="add-custom-cat-btn" type="button" class="rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-md py-gutter-xs font-label text-label-md">Add</button>
+        </div>
+      </section>
+
+      <!-- Optional Date or Date Range -->
+      <section class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant" aria-label="Optional date or date range">
+        <div class="flex items-center justify-between">
+          <h2 class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Timeframe (optional • not required)</h2>
+        </div>
+        <div class="grid grid-cols-3 gap-gutter-xs p-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <button type="button" data-date-mode="none" class="date-mode-btn rounded-full py-gutter-xs px-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No date</button>
+          <button type="button" data-date-mode="single" class="date-mode-btn rounded-full py-gutter-xs px-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Single date</button>
+          <button type="button" data-date-mode="range" class="date-mode-btn rounded-full py-gutter-xs px-gutter-sm font-label text-label-sm bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container">Date range</button>
+        </div>
+        <div id="date-inputs-wrap" class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+          <input id="date-start" type="text" value="Summer 1998" aria-label="Start date" class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:ring-0">
+          <input id="date-end" type="text" value="2004" aria-label="End date" class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:ring-0">
+        </div>
+      </section>
+
+      <!-- Attached Media Previews -->
+      <section class="flex flex-col gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant" aria-label="Story media attachments">
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <div class="relative rounded-md overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB4aIPaI8eO9Wl1LmRQZ9yEIAdWS7EebYQWiGtMBLoxpGc865cu5Xq6QnO9Ya48Gn7DlrWk1QbyftbiQ1bJqadUvb4hJFlAYdl5CRQDrwtMbtFVhoQBnFFaN5-zKjGsNxwr0V9L8ID49yvvw8SU4I0f8_pCpmU6iRJovhPo0llf8o74m2sd7m7MhLzXndYAklrRIifS-7U0yy-sa1tLXextGPq8GDtmSODw31Q7IomIJdwyt3Er03Q_8gJjJA" alt="Tea on porch" class="w-full h-24 object-cover">
+            <button type="button" aria-label="Remove photo" class="absolute top-gutter-xs right-gutter-xs w-6 h-6 rounded-full bg-deep-charcoal/80 text-soft-cream flex items-center justify-center">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">close</span>
+            </button>
+          </div>
+          <div class="relative rounded-md overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCDR0WKuNNMx2mc5lX77FbSrNj168HLynrYznaNoAlnkWZ-m0CUbwr81uUoH9nIfdp3aEXBfSacI5byX8oaiTGh442KuanV_CW1HSjFGc5eoXodMxQYsnvgMEOtabvqx39Ym3Prr8epljAnrRKxm2kCP2qyYjNo0stu3A0usW0tEBvHxHzbtPHATbPCWvqSwPFXQy2w8faDXcvkQDOTXFYYkqMYh7kD0KK3b12FFTW5ALS8lfsPieP7KhI" alt="Garden video clip" class="w-full h-24 object-cover">
+            <span class="absolute bottom-gutter-xs left-gutter-xs inline-flex items-center gap-gutter-xs rounded-full bg-deep-charcoal/75 text-soft-cream px-gutter-sm py-gutter-xs font-mono text-label-sm tabular-nums" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-label-sm" aria-hidden="true">videocam</span>
+              1:14
+            </span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Sticky Rich-Text Formatting & Media Toolbar -->
+    <footer class="sticky bottom-0 z-20 bg-light-surface-container-low dark:bg-dark-surface-container-low border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col">
+      <!-- Text Color Sub-bar (progressive disclosure) -->
+      <div id="color-picker-strip" hidden class="px-page-margin py-gutter-xs border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+        <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Text color</span>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" data-color="default" aria-label="Charcoal text" class="color-swatch w-6 h-6 rounded-full bg-deep-charcoal border border-light-outline-variant"></button>
+          <button type="button" data-color="primary" aria-label="Forest green text" class="color-swatch w-6 h-6 rounded-full bg-forest-green border border-light-outline-variant"></button>
+          <button type="button" data-color="gold" aria-label="Muted gold text" class="color-swatch w-6 h-6 rounded-full bg-muted-gold border border-light-outline-variant"></button>
+        </div>
+      </div>
+
+      <!-- Extended Rich-Text Format Strip -->
+      <div class="px-page-margin py-gutter-xs border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-xs overflow-x-auto" role="toolbar" aria-label="Story text formatting">
+        <div class="flex items-center gap-gutter-xs">
+          <button type="button" data-cmd="bold" aria-label="Bold" class="fmt-btn inline-flex items-center justify-center w-8 h-8 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_bold</span>
+          </button>
+          <button type="button" data-cmd="underline" aria-label="Underline" class="fmt-btn inline-flex items-center justify-center w-8 h-8 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_underlined</span>
+          </button>
+          <button type="button" data-cmd="highlight" aria-label="Highlight" class="fmt-btn inline-flex items-center justify-center w-8 h-8 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">border_color</span>
+          </button>
+          <button type="button" data-cmd="heading" aria-label="Header" class="fmt-btn inline-flex items-center justify-center w-8 h-8 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">title</span>
+          </button>
+          <button type="button" data-cmd="bullets" aria-label="Bulleted list" class="fmt-btn inline-flex items-center justify-center w-8 h-8 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_list_bulleted</span>
+          </button>
+          <button type="button" data-cmd="checklist" aria-label="Checklist" class="fmt-btn inline-flex items-center justify-center w-8 h-8 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_box</span>
+          </button>
+          <button type="button" id="toggle-color-btn" aria-label="Text colors" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_color_text</span>
+          </button>
+          <button type="button" id="cycle-font-btn" aria-label="Cycle font family" class="inline-flex items-center gap-gutter-xs rounded-sm px-gutter-xs h-8 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container font-label text-label-sm">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">font_download</span>
+            <span id="font-label" data-design-text-token="label-sm">Sans</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Media Attachment Row -->
+      <div class="px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-xs">
+          <button id="open-attach-sheet" type="button" aria-label="Attach media" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container hover:opacity-90">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">attach_file</span>
+          </button>
+          <button type="button" aria-label="Camera shortcut" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">photo_camera</span>
+          </button>
+          <button type="button" aria-label="Gallery shortcut" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">photo_library</span>
+          </button>
+        </div>
+
+        <button id="open-audio-btn" type="button" aria-label="Record audio" class="inline-flex items-center gap-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-lg py-gutter-sm font-label text-label-md shadow-sm hover:opacity-90">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">mic</span>
+          <span data-design-text-token="label-md">Record</span>
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- MediaAttachmentBottomSheet -->
+  <div id="attach-sheet-backdrop" hidden class="fixed inset-0 z-40 bg-deep-charcoal/40 flex items-end justify-center">
+    <div role="dialog" aria-modal="true" aria-labelledby="attach-sheet-title" class="w-full max-w-[390px] rounded-t-xl bg-light-surface dark:bg-dark-surface border-t border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg shadow-lg">
+      <div class="flex items-center justify-between">
+        <h2 id="attach-sheet-title" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Add to story</h2>
+        <button id="close-attach-sheet" type="button" aria-label="Close attachment options" class="w-9 h-9 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant flex items-center justify-center">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="grid grid-cols-3 gap-gutter-md">
+        <button type="button" class="sheet-close flex flex-col items-center gap-gutter-xs p-gutter-sm rounded-md hover:bg-light-surface-container-low">
+          <span class="w-12 h-12 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">photo_camera</span></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Take Photo</span>
+        </button>
+        <button type="button" class="sheet-close flex flex-col items-center gap-gutter-xs p-gutter-sm rounded-md hover:bg-light-surface-container-low">
+          <span class="w-12 h-12 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container flex items-center justify-center"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">videocam</span></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Record Video</span>
+        </button>
+        <button type="button" class="sheet-close flex flex-col items-center gap-gutter-xs p-gutter-sm rounded-md hover:bg-light-surface-container-low">
+          <span class="w-12 h-12 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">photo_library</span></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Choose Photos</span>
+        </button>
+        <button type="button" class="sheet-close flex flex-col items-center gap-gutter-xs p-gutter-sm rounded-md hover:bg-light-surface-container-low">
+          <span class="w-12 h-12 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container flex items-center justify-center"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">video_library</span></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Choose Videos</span>
+        </button>
+        <button type="button" class="sheet-close flex flex-col items-center gap-gutter-xs p-gutter-sm rounded-md hover:bg-light-surface-container-low">
+          <span class="w-12 h-12 rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container flex items-center justify-center"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">mic</span></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Record Audio</span>
+        </button>
+        <button type="button" class="sheet-close flex flex-col items-center gap-gutter-xs p-gutter-sm rounded-md hover:bg-light-surface-container-low">
+          <span class="w-12 h-12 rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container flex items-center justify-center"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">audio_file</span></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Choose Audio</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Cover image toggle
+      const coverCard = document.getElementById('cover-preview-card');
+      const addCoverEmpty = document.getElementById('add-cover-empty');
+      document.getElementById('remove-cover-btn').addEventListener('click', () => {
+        coverCard.hidden = true;
+        addCoverEmpty.hidden = false;
+      });
+      addCoverEmpty.addEventListener('click', () => {
+        coverCard.hidden = false;
+        addCoverEmpty.hidden = true;
+      });
+
+      // Category selection + custom category
+      const catWrap = document.getElementById('category-chips');
+      const customRow = document.getElementById('custom-cat-row');
+      const customInput = document.getElementById('custom-cat-input');
+
+      function selectCat(btn) {
+        catWrap.querySelectorAll('.cat-pill').forEach(p => {
+          const active = p === btn;
+          p.setAttribute('aria-pressed', active ? 'true' : 'false');
+          p.className = active
+            ? 'cat-pill inline-flex items-center rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container px-gutter-md py-gutter-xs font-label text-label-md'
+            : 'cat-pill inline-flex items-center rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface px-gutter-md py-gutter-xs font-label text-label-md';
+        });
+      }
+
+      catWrap.addEventListener('click', e => {
+        const btn = e.target.closest('.cat-pill');
+        if (btn) selectCat(btn);
+      });
+
+      document.getElementById('toggle-custom-cat').addEventListener('click', () => {
+        customRow.hidden = !customRow.hidden;
+        if (!customRow.hidden) customInput.focus();
+      });
+
+      document.getElementById('add-custom-cat-btn').addEventListener('click', () => {
+        const val = (customInput.value || '').trim();
+        if (!val) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = val;
+        catWrap.appendChild(btn);
+        selectCat(btn);
+        customInput.value = '';
+        customRow.hidden = true;
+      });
+
+      // Optional Date Mode
+      const dateWrap = document.getElementById('date-inputs-wrap');
+      const dateEnd = document.getElementById('date-end');
+      document.querySelectorAll('.date-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.dateMode;
+          document.querySelectorAll('.date-mode-btn').forEach(b => {
+            const active = b === btn;
+            b.classList.toggle('bg-light-primary-container', active);
+            b.classList.toggle('dark:bg-dark-primary-container', active);
+            b.classList.toggle('text-light-on-primary-container', active);
+            b.classList.toggle('dark:text-dark-on-primary-container', active);
+            b.classList.toggle('text-light-on-surface-variant', !active);
+            b.classList.toggle('dark:text-dark-on-surface-variant', !active);
+          });
+          dateWrap.hidden = mode === 'none';
+          dateEnd.hidden = mode !== 'range';
+        });
+      });
+
+      // Text color & font family toggles
+      const colorStrip = document.getElementById('color-picker-strip');
+      document.getElementById('toggle-color-btn').addEventListener('click', () => {
+        colorStrip.hidden = !colorStrip.hidden;
+      });
+
+      const storyBody = document.getElementById('story-body');
+      const fonts = [
+        { label: 'Sans', cls: 'font-body' },
+        { label: 'Serif', cls: 'font-display' },
+        { label: 'Mono', cls: 'font-mono' }
+      ];
+      let fontIdx = 0;
+      document.getElementById('cycle-font-btn').addEventListener('click', () => {
+        storyBody.classList.remove(fonts[fontIdx].cls);
+        fontIdx = (fontIdx + 1) % fonts.length;
+        storyBody.classList.add(fonts[fontIdx].cls);
+        document.getElementById('font-label').textContent = fonts[fontIdx].label;
+      });
+
+      // Attachment sheet
+      const sheet = document.getElementById('attach-sheet-backdrop');
+      document.getElementById('open-attach-sheet').addEventListener('click', () => { sheet.hidden = false; });
+      document.getElementById('close-attach-sheet').addEventListener('click', () => { sheet.hidden = true; });
+      sheet.querySelectorAll('.sheet-close').forEach(b => b.addEventListener('click', () => { sheet.hidden = true; }));
+
+      // Favorite toggle
+      const favBtn = document.getElementById('favorite-toggle');
+      const favIcon = document.getElementById('favorite-icon');
+      favBtn.addEventListener('click', () => {
+        const next = favBtn.getAttribute('aria-pressed') !== 'true';
+        favBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
+        favIcon.style.fontVariationSettings = next ? "'FILL' 1" : "'FILL' 0";
+      });
+
+      // Save feedback
+      document.getElementById('save-story-btn').addEventListener('click', () => {
+        document.getElementById('story-status').textContent = 'Story saved';
+      });
+    })();
+  </script>
+
+
+</body></html>
