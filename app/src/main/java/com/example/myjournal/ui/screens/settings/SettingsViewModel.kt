@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.myjournal.data.backup.SpecialMemoryBackupCodec
 import com.example.myjournal.domain.model.AppThemeMode
 import com.example.myjournal.domain.model.JournalEntry
 import com.example.myjournal.domain.model.LockBehavior
@@ -28,7 +29,7 @@ import javax.inject.Inject
 
 data class SettingsUiState(
     val userProfile: UserProfile = UserProfile(),
-    val appVersion: String = "1.2.0",
+    val appVersion: String = "1.3.0",
     val isLoading: Boolean = false,
     val message: String? = null
 )
@@ -41,7 +42,8 @@ class SettingsViewModel @Inject constructor(
     private val updateSecuritySettingsUseCase: UpdateSecuritySettingsUseCase,
     private val updateThemeUseCase: UpdateThemeUseCase,
     private val deleteAllDataUseCase: DeleteAllDataUseCase,
-    private val journalUseCases: JournalUseCases
+    private val journalUseCases: JournalUseCases,
+    private val specialMemoryUseCases: SpecialMemoryUseCases
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = preferencesRepository.getUserProfile()
@@ -101,6 +103,8 @@ class SettingsViewModel @Inject constructor(
             val result = withContext(Dispatchers.IO) {
                 try {
                     val memories = journalUseCases.getEntries().first()
+                    val specialMemories = specialMemoryUseCases.getMemories().first()
+                    val customCategories = specialMemoryUseCases.categories.getCustomCategories().first()
                     val root = JSONObject()
                     root.put("app", "MyJournal")
                     root.put("exportedAt", System.currentTimeMillis())
@@ -125,12 +129,14 @@ class SettingsViewModel @Inject constructor(
                         arr.put(obj)
                     }
                     root.put("memories", arr)
+                    root.put("specialMemories", SpecialMemoryBackupCodec.encodeMemories(specialMemories))
+                    root.put("specialCategories", SpecialMemoryBackupCodec.encodeCategories(customCategories))
 
                     context.contentResolver.openOutputStream(uri)?.use { out ->
                         out.write(root.toString(2).toByteArray(Charsets.UTF_8))
                     } ?: return@withContext Pair(false, "Could not open file for writing")
 
-                    Pair(true, "Exported ${memories.size} memories to JSON")
+                    Pair(true, "Exported ${memories.size} daily and ${specialMemories.size} special memories")
                 } catch (e: Exception) {
                     Pair(false, "Export failed: ${e.message ?: "Unknown error"}")
                 }
@@ -144,6 +150,7 @@ class SettingsViewModel @Inject constructor(
             val result = withContext(Dispatchers.IO) {
                 try {
                     val memories = journalUseCases.getEntries().first()
+                    val specialMemories = specialMemoryUseCases.getMemories().first()
                     val sdf = SimpleDateFormat("EEE, MMM d, yyyy • h:mm a", Locale.getDefault())
                     val sb = StringBuilder()
                     sb.appendLine("MyJournal Memories Export")
@@ -163,11 +170,40 @@ class SettingsViewModel @Inject constructor(
                         sb.appendLine()
                     }
 
+                    if (specialMemories.isNotEmpty()) {
+                        sb.appendLine()
+                        sb.appendLine("Special Memories")
+                        sb.appendLine("================")
+                        sb.appendLine()
+                        specialMemories.forEach { story ->
+                            sb.appendLine(story.title)
+                            val meta = buildList {
+                                story.category?.let { add("Category: $it") }
+                                story.displayTimeframe?.let { add("Timeframe: $it") }
+                                if (story.isFavorite) add("★ Favorite")
+                            }
+                            if (meta.isNotEmpty()) {
+                                sb.appendLine(meta.joinToString(" | "))
+                            }
+                            if (story.content.isNotBlank()) {
+                                sb.appendLine()
+                                sb.appendLine(com.example.myjournal.ui.util.RichTextCodec.toPlainText(story.content))
+                            }
+                            if (story.mediaAttachments.isNotEmpty()) {
+                                sb.appendLine()
+                                sb.appendLine("Attachments: ${story.mediaAttachments.size}")
+                            }
+                            sb.appendLine()
+                            sb.appendLine("-------------------------")
+                            sb.appendLine()
+                        }
+                    }
+
                     context.contentResolver.openOutputStream(uri)?.use { out ->
                         out.write(sb.toString().toByteArray(Charsets.UTF_8))
                     } ?: return@withContext Pair(false, "Could not open file for writing")
 
-                    Pair(true, "Exported ${memories.size} memories as text")
+                    Pair(true, "Exported ${memories.size} daily and ${specialMemories.size} special memories")
                 } catch (e: Exception) {
                     Pair(false, "Export failed: ${e.message ?: "Unknown error"}")
                 }
@@ -187,46 +223,62 @@ class SettingsViewModel @Inject constructor(
                     val root = JSONObject(text)
                     val arr = root.optJSONArray("memories")
                         ?: root.optJSONArray("entries")
-                        ?: return@withContext Pair(false, "Invalid backup file format")
-
-                    var count = 0
-                    for (i in 0 until arr.length()) {
-                        val obj = arr.getJSONObject(i)
-                        val mediaList = mutableListOf<MediaAttachment>()
-                        val mediaArr = obj.optJSONArray("mediaAttachments")
-                        if (mediaArr != null) {
-                            for (j in 0 until mediaArr.length()) {
-                                val m = mediaArr.getJSONObject(j)
-                                val type = try {
-                                    MediaType.valueOf(m.optString("type", "IMAGE"))
-                                } catch (_: Exception) {
-                                    MediaType.IMAGE
-                                }
-                                mediaList.add(
-                                    MediaAttachment(
-                                        entryId = 0L,
-                                        uri = m.optString("uri", ""),
-                                        type = type,
-                                        timestamp = m.optLong("timestamp", System.currentTimeMillis())
-                                    )
-                                )
-                            }
-                        }
-
-                        val memory = JournalEntry(
-                            id = 0L,
-                            title = obj.optString("title", "Imported Memory"),
-                            content = obj.optString("content", ""),
-                            mood = Mood.fromTitle(obj.optString("mood", "Calm")),
-                            timestamp = obj.optLong("timestamp", System.currentTimeMillis()),
-                            isFavorite = obj.optBoolean("isFavorite", false),
-                            mediaAttachments = mediaList
-                        )
-                        journalUseCases.saveEntry(memory)
-                        count++
+                    val specialArr = root.optJSONArray("specialMemories")
+                    val categoryArr = root.optJSONArray("specialCategories")
+                    if (arr == null && specialArr == null) {
+                        return@withContext Pair(false, "Invalid backup file format")
                     }
 
-                    Pair(true, "Imported $count memories")
+                    var count = 0
+                    if (arr != null) {
+                        for (i in 0 until arr.length()) {
+                            val obj = arr.getJSONObject(i)
+                            val mediaList = mutableListOf<MediaAttachment>()
+                            val mediaArr = obj.optJSONArray("mediaAttachments")
+                            if (mediaArr != null) {
+                                for (j in 0 until mediaArr.length()) {
+                                    val m = mediaArr.getJSONObject(j)
+                                    val type = try {
+                                        MediaType.valueOf(m.optString("type", "IMAGE"))
+                                    } catch (_: Exception) {
+                                        MediaType.IMAGE
+                                    }
+                                    mediaList.add(
+                                        MediaAttachment(
+                                            entryId = 0L,
+                                            uri = m.optString("uri", ""),
+                                            type = type,
+                                            timestamp = m.optLong("timestamp", System.currentTimeMillis())
+                                        )
+                                    )
+                                }
+                            }
+
+                            val memory = JournalEntry(
+                                id = 0L,
+                                title = obj.optString("title", "Imported Memory"),
+                                content = obj.optString("content", ""),
+                                mood = Mood.fromTitle(obj.optString("mood", "Calm")),
+                                timestamp = obj.optLong("timestamp", System.currentTimeMillis()),
+                                isFavorite = obj.optBoolean("isFavorite", false),
+                                mediaAttachments = mediaList
+                            )
+                            journalUseCases.saveEntry(memory)
+                            count++
+                        }
+                    }
+
+                    val restoredCategories = SpecialMemoryBackupCodec.decodeCategories(categoryArr)
+                    restoredCategories.forEach { cat ->
+                        specialMemoryUseCases.categories.addCategory(cat)
+                    }
+
+                    val restoredSpecial = SpecialMemoryBackupCodec.decodeMemories(specialArr)
+                    restoredSpecial.forEach { story ->
+                        specialMemoryUseCases.saveMemory(story)
+                    }
+
+                    Pair(true, "Restored $count daily and ${restoredSpecial.size} special memories")
                 } catch (e: Exception) {
                     Pair(false, "Import failed: ${e.message ?: "Invalid JSON"}")
                 }
@@ -239,6 +291,9 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             journalUseCases.getEntries().first().let { entries ->
                 deleteAllDataUseCase(entries)
+            }
+            specialMemoryUseCases.getMemories().first().forEach { story ->
+                specialMemoryUseCases.deleteMemory(story)
             }
         }
     }

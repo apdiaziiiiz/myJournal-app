@@ -4,9 +4,12 @@ import android.content.Context
 import androidx.room.Room
 import com.example.myjournal.data.local.AppDatabase
 import com.example.myjournal.data.local.dao.JournalDao
+import com.example.myjournal.data.local.dao.SpecialMemoryDao
 import com.example.myjournal.data.repository.JournalRepositoryImpl
+import com.example.myjournal.data.repository.SpecialMemoryRepositoryImpl
 import com.example.myjournal.data.repository.UserPreferencesRepositoryImpl
 import com.example.myjournal.domain.repository.JournalRepository
+import com.example.myjournal.domain.repository.SpecialMemoryRepository
 import com.example.myjournal.domain.repository.UserPreferencesRepository
 import com.example.myjournal.domain.usecase.*
 import dagger.Module
@@ -29,7 +32,9 @@ object AppModule {
             context,
             AppDatabase::class.java,
             AppDatabase.DATABASE_NAME
-        ).fallbackToDestructiveMigration().build()
+        )
+            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .build()
     }
 
     @Provides
@@ -40,8 +45,35 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideSpecialMemoryDao(db: AppDatabase): SpecialMemoryDao {
+        return db.specialMemoryDao
+    }
+
+    @Provides
+    @Singleton
     fun provideJournalRepository(dao: JournalDao): JournalRepository {
         return JournalRepositoryImpl(dao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSpecialMemoryRepository(dao: SpecialMemoryDao): SpecialMemoryRepository {
+        return SpecialMemoryRepositoryImpl(dao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSpecialMemoryUseCases(
+        repository: SpecialMemoryRepository
+    ): SpecialMemoryUseCases {
+        return SpecialMemoryUseCases(
+            getMemories = GetSpecialMemoriesUseCase(repository),
+            getMemoryById = GetSpecialMemoryByIdUseCase(repository),
+            saveMemory = SaveSpecialMemoryUseCase(repository),
+            deleteMemory = DeleteSpecialMemoryUseCase(repository),
+            toggleFavorite = ToggleSpecialMemoryFavoriteUseCase(repository),
+            categories = ManageSpecialMemoryCategoriesUseCase(repository)
+        )
     }
 
     @Provides

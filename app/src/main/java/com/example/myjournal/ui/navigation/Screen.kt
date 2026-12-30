@@ -14,6 +14,13 @@ sealed class Screen(val route: String, val title: String, val iconName: String) 
     object Editor : Screen("editor?entryId={entryId}", "Editor", "edit") {
         fun createRoute(entryId: Long = -1L) = "editor?entryId=$entryId"
     }
+    object SpecialMemories : Screen("special_memories", "Special Memories", "auto_stories")
+    object SpecialMemoryStory : Screen("special_memory_story/{memoryId}", "Special Memory", "auto_stories") {
+        fun createRoute(memoryId: Long) = "special_memory_story/$memoryId"
+    }
+    object SpecialMemoryEditor : Screen("special_memory_editor?memoryId={memoryId}", "Special Story Editor", "edit") {
+        fun createRoute(memoryId: Long = -1L) = "special_memory_editor?memoryId=$memoryId"
+    }
 
     companion object {
         val bottomNavItems = listOf(Home, Calendar, History, Insights, Settings)

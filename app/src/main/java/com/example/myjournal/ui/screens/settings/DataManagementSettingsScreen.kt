@@ -93,7 +93,7 @@ fun DataManagementSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Back up, restore, or export your journal memories.",
+                text = "Back up, restore, or export your daily and special memories.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -126,7 +126,7 @@ fun DataManagementSettingsScreen(
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Save a restorable backup file of your entries",
+                            text = "Save a restorable backup file of daily and special memories",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
