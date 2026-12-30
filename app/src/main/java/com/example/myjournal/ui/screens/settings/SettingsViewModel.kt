@@ -29,7 +29,7 @@ import javax.inject.Inject
 
 data class SettingsUiState(
     val userProfile: UserProfile = UserProfile(),
-    val appVersion: String = "1.2.0",
+    val appVersion: String = "1.3.0",
     val isLoading: Boolean = false,
     val message: String? = null
 )
