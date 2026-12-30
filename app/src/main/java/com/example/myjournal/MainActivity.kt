@@ -21,6 +21,12 @@ import com.example.myjournal.ui.screens.home.HomeScreen
 import com.example.myjournal.ui.screens.home.HomeViewModel
 import com.example.myjournal.ui.screens.insights.InsightsScreen
 import com.example.myjournal.ui.screens.insights.InsightsViewModel
+import com.example.myjournal.ui.screens.special.SpecialMemoriesScreen
+import com.example.myjournal.ui.screens.special.SpecialMemoriesViewModel
+import com.example.myjournal.ui.screens.special.SpecialMemoryEditorScreen
+import com.example.myjournal.ui.screens.special.SpecialMemoryEditorViewModel
+import com.example.myjournal.ui.screens.special.SpecialMemoryStoryScreen
+import com.example.myjournal.ui.screens.special.SpecialMemoryStoryViewModel
 import com.example.myjournal.ui.theme.MyJournalTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -65,7 +71,8 @@ class MainActivity : ComponentActivity() {
                         val navBackStackEntry by navController.currentBackStackEntryAsState()
                         val currentRoute = navBackStackEntry?.destination?.route
 
-                        val showBottomNav = currentRoute in Screen.bottomNavItems.map { it.route }
+                        val showBottomNav = currentRoute in Screen.bottomNavItems.map { it.route } ||
+                            currentRoute == Screen.SpecialMemories.route
 
                         Scaffold(
                             bottomBar = {
@@ -112,6 +119,11 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onArchiveClick = {
                                             navController.navigate(Screen.History.route)
+                                        },
+                                        onSpecialMemoriesClick = {
+                                            navController.navigate(Screen.SpecialMemories.route) {
+                                                launchSingleTop = true
+                                            }
                                         }
                                     )
                                 }
@@ -254,6 +266,111 @@ class MainActivity : ComponentActivity() {
                                         onUpdateContentDirect = { encoded ->
                                             editorViewModel.updateContentDirect(encoded)
                                         }
+                                    )
+                                }
+                                composable(Screen.SpecialMemories.route) {
+                                    val specialViewModel: SpecialMemoriesViewModel = hiltViewModel()
+                                    val specialUiState by specialViewModel.uiState.collectAsState()
+
+                                    SpecialMemoriesScreen(
+                                        uiState = specialUiState,
+                                        onBackToDaily = {
+                                            navController.navigate(Screen.Home.route) {
+                                                popUpTo(navController.graph.findStartDestination().id) {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        onCreateStory = {
+                                            navController.navigate(Screen.SpecialMemoryEditor.createRoute())
+                                        },
+                                        onOpenStory = { memoryId ->
+                                            navController.navigate(Screen.SpecialMemoryStory.createRoute(memoryId))
+                                        },
+                                        onToggleFavorite = { memory ->
+                                            specialViewModel.toggleFavorite(memory)
+                                        },
+                                        onSearchChange = { query ->
+                                            specialViewModel.setSearchQuery(query)
+                                        },
+                                        onSelectCategory = { category ->
+                                            specialViewModel.selectCategory(category)
+                                        },
+                                        onToggleFavoritesOnly = {
+                                            specialViewModel.toggleFavoritesOnly()
+                                        },
+                                        onSortChange = { sort ->
+                                            specialViewModel.setSortOrder(sort)
+                                        },
+                                        onAddCustomCategory = { name ->
+                                            specialViewModel.addCustomCategory(name)
+                                        }
+                                    )
+                                }
+                                composable(Screen.SpecialMemoryStory.route) { backStackEntry ->
+                                    val memoryId = backStackEntry.arguments?.getString("memoryId")?.toLongOrNull() ?: -1L
+                                    val storyViewModel: SpecialMemoryStoryViewModel = hiltViewModel()
+
+                                    LaunchedEffect(memoryId) {
+                                        storyViewModel.loadMemory(memoryId)
+                                    }
+
+                                    val memory by storyViewModel.memory.collectAsState()
+                                    val isLoading by storyViewModel.isLoading.collectAsState()
+
+                                    SpecialMemoryStoryScreen(
+                                        memory = memory,
+                                        isLoading = isLoading,
+                                        onBack = { navController.popBackStack() },
+                                        onEdit = { id ->
+                                            navController.navigate(Screen.SpecialMemoryEditor.createRoute(id))
+                                        },
+                                        onToggleFavorite = { storyViewModel.toggleFavorite() },
+                                        onUpdateContentDirect = { encoded ->
+                                            storyViewModel.updateContentDirect(encoded)
+                                        },
+                                        onDeleteConfirm = {
+                                            storyViewModel.deleteMemory {
+                                                navController.popBackStack()
+                                            }
+                                        }
+                                    )
+                                }
+                                composable(Screen.SpecialMemoryEditor.route) { backStackEntry ->
+                                    val memoryId = backStackEntry.arguments?.getString("memoryId")?.toLongOrNull() ?: -1L
+                                    val editorViewModel: SpecialMemoryEditorViewModel = hiltViewModel()
+
+                                    LaunchedEffect(memoryId) {
+                                        editorViewModel.loadMemory(memoryId)
+                                    }
+
+                                    val currentMemory by editorViewModel.currentMemory.collectAsState()
+                                    val categories by editorViewModel.categories.collectAsState()
+
+                                    SpecialMemoryEditorScreen(
+                                        memory = currentMemory,
+                                        categories = categories,
+                                        onAddCustomCategory = { name ->
+                                            editorViewModel.addCustomCategory(name)
+                                        },
+                                        onSave = { title, content, coverUri, category, isFav, dateMode, startDate, endDate, media ->
+                                            editorViewModel.saveMemory(
+                                                title = title,
+                                                content = content,
+                                                coverImageUri = coverUri,
+                                                category = category,
+                                                isFavorite = isFav,
+                                                dateMode = dateMode,
+                                                startDateText = startDate,
+                                                endDateText = endDate,
+                                                mediaAttachments = media
+                                            ) {
+                                                navController.popBackStack()
+                                            }
+                                        },
+                                        onBack = { navController.popBackStack() }
                                     )
                                 }
                             }
