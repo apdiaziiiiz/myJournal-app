@@ -24,7 +24,8 @@ fun HomeScreen(
     onDeleteEntry: (JournalEntry) -> Unit,
     onToggleFavorite: (JournalEntry) -> Unit,
     onToggleLock: () -> Unit,
-    onArchiveClick: () -> Unit
+    onArchiveClick: () -> Unit,
+    onSpecialMemoriesClick: () -> Unit = {}
 ) {
     val dateFormat = SimpleDateFormat("EEE, MMM d", Locale.getDefault())
     val currentDateStr = dateFormat.format(Date())
@@ -77,6 +78,15 @@ fun HomeScreen(
                         )
                     }
                 }
+            }
+
+            // Daily Memories / Special Memories Switcher
+            item {
+                MemorySpaceSwitcher(
+                    isSpecialSelected = false,
+                    onDailyClick = {},
+                    onSpecialClick = onSpecialMemoriesClick
+                )
             }
 
             // Today's Reflection Card
